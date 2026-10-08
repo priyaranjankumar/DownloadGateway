@@ -1,62 +1,60 @@
 #!/bin/bash
-# Download Gateway - Apply Extra ReadWritePaths
+# Download Gateway - Apply ReadWritePaths (Base + Extra Dirs)
 # Reads DG_EXTRA_DIRS from config.env and creates systemd overrides
-# so aria2 and the backend can write to extra mount points.
+# ensuring both base paths and user extra mount points are writable.
 # Called by both install.sh and update.sh.
 
 set -euo pipefail
 
 CONFIG_FILE="/etc/download-gateway/config.env"
 
-if [[ ! -f "$CONFIG_FILE" ]]; then
-    echo "[SKIP] No config file found — skipping extra paths"
-    exit 0
+# Base required write paths
+ARIA2_BASE_RWP="/downloads /var/lib/aria2 /var/log/aria2"
+BACKEND_BASE_RWP="/downloads /opt/download-gateway/backend/data /var/log"
+
+EXTRA_DIRS_RAW=""
+if [[ -f "$CONFIG_FILE" ]]; then
+    EXTRA_DIRS_RAW=$(grep '^DG_EXTRA_DIRS=' "$CONFIG_FILE" | cut -d= -f2- || true)
 fi
 
-EXTRA_DIRS_RAW=$(grep '^DG_EXTRA_DIRS=' "$CONFIG_FILE" | cut -d= -f2- || true)
-
-if [[ -z "$EXTRA_DIRS_RAW" || "$EXTRA_DIRS_RAW" == "[]" ]]; then
-    # No extra dirs — remove overrides if they exist
-    rm -f /etc/systemd/system/aria2.service.d/extra-paths.conf
-    rm -f /etc/systemd/system/download-gateway-backend.service.d/extra-paths.conf
-    echo "[OK] No extra dirs configured"
-    exit 0
-fi
-
-# Parse JSON array: extract quoted strings
-PATHS=$(echo "$EXTRA_DIRS_RAW" | python3 -c "
+EXTRA_PATHS=""
+if [[ -n "$EXTRA_DIRS_RAW" && "$EXTRA_DIRS_RAW" != "[]" ]]; then
+    EXTRA_PATHS=$(echo "$EXTRA_DIRS_RAW" | python3 -c "
 import sys, json
-dirs = json.load(sys.stdin)
-for d in dirs:
-    print(d)
+try:
+    dirs = json.load(sys.stdin)
+    for d in dirs:
+        print(d)
+except Exception:
+    pass
 " 2>/dev/null || true)
-
-if [[ -z "$PATHS" ]]; then
-    echo "[SKIP] Could not parse DG_EXTRA_DIRS — skipping"
-    exit 0
 fi
 
-# Build ReadWritePaths line
-RWP=""
-while IFS= read -r p; do
-    RWP="$RWP $p"
-done <<< "$PATHS"
-RWP=$(echo "$RWP" | xargs)
+# Build combined ReadWritePaths
+ARIA2_RWP="$ARIA2_BASE_RWP"
+BACKEND_RWP="$BACKEND_BASE_RWP"
 
-echo "[INFO] Extra ReadWritePaths: $RWP"
+while IFS= read -r p; do
+    [[ -z "$p" ]] && continue
+    ARIA2_RWP="$ARIA2_RWP $p"
+    BACKEND_RWP="$BACKEND_RWP $p"
+done <<< "$EXTRA_PATHS"
+
+echo "[INFO] aria2 ReadWritePaths: $ARIA2_RWP"
+echo "[INFO] backend ReadWritePaths: $BACKEND_RWP"
 
 # aria2 override
 mkdir -p /etc/systemd/system/aria2.service.d
 cat > /etc/systemd/system/aria2.service.d/extra-paths.conf << EOF
 [Service]
-ReadWritePaths=$RWP
+ReadWritePaths=$ARIA2_RWP
 EOF
 
 # backend override
 mkdir -p /etc/systemd/system/download-gateway-backend.service.d
 cat > /etc/systemd/system/download-gateway-backend.service.d/extra-paths.conf << EOF
 [Service]
-ReadWritePaths=$RWP
+ReadWritePaths=$BACKEND_RWP
 EOF
 
-echo "[OK] Systemd overrides created for extra mount paths"
+echo "[OK] Systemd overrides created for base and extra paths"
