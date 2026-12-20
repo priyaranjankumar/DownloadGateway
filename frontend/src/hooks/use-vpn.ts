@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { QUERY_KEYS } from '@/lib/constants'
-import { VPNStatus, ServerInfo, IPInfo, KillSwitchStatus } from '@/types/vpn'
+import { VPNStatus, ServerInfo, IPInfo, KillSwitchStatus, VPNConfigUploadResult, VPNConfigDeleteResult } from '@/types/vpn'
 
 export function useVPNStatus() {
   return useQuery<VPNStatus>({
@@ -110,6 +110,38 @@ export function useDisableKillSwitch() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(QUERY_KEYS.KILL_SWITCH, data)
+    },
+  })
+}
+
+export function useUploadVPNConfigs() {
+  const queryClient = useQueryClient()
+  return useMutation<VPNConfigUploadResult[], Error, File[]>({
+    mutationFn: async (files) => {
+      const formData = new FormData()
+      for (const file of files) {
+        formData.append('files', file)
+      }
+      const { data } = await api.post<VPNConfigUploadResult[]>('/vpn/configs/upload', formData, {
+        headers: { 'Content-Type': undefined },
+      })
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.VPN_SERVERS })
+    },
+  })
+}
+
+export function useDeleteVPNConfig() {
+  const queryClient = useQueryClient()
+  return useMutation<VPNConfigDeleteResult, Error, string>({
+    mutationFn: async (serverId) => {
+      const { data } = await api.delete<VPNConfigDeleteResult>(`/vpn/configs/${encodeURIComponent(serverId)}`)
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.VPN_SERVERS })
     },
   })
 }

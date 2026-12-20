@@ -37,3 +37,14 @@ export interface IPInfo {
 export interface KillSwitchStatus {
   enabled: boolean
 }
+
+export interface VPNConfigUploadResult {
+  filename: string
+  server_id: string | null
+  message: string
+}
+
+export interface VPNConfigDeleteResult {
+  server_id: string
+  message: string
+}

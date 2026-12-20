@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from starlette.datastructures import UploadFile
 
+from app.config import settings
+from app.dependencies import get_current_user
 from app.schemas.vpn import (
-    VPNStatus,
-    VPNConnectRequest,
-    ServerInfo,
     IPInfo,
     KillSwitchStatus,
+    ServerInfo,
+    VPNConfigDeleteResult,
+    VPNConfigUploadResult,
+    VPNConnectRequest,
+    VPNStatus,
 )
-from app.services.vpn import VPNService
-from app.services.killswitch import KillSwitchService
 from app.services.ip_checker import IPCheckerService
-from app.dependencies import get_current_user
-from app.config import settings
+from app.services.killswitch import KillSwitchService
+from app.services.vpn import VPNService
+from app.services.wireguard_config import MAX_CONFIG_SIZE
 
 router = APIRouter(prefix="/vpn", tags=["vpn"])
 
@@ -57,7 +61,7 @@ async def connect_vpn(
 ) -> VPNStatus:
     """Connect to a specific VPN server."""
     try:
-        status_obj = await vpn_service.connect(req.server_id)
+        await vpn_service.connect(req.server_id)
         # Trigger an immediate check of IP
         await checker.refresh()
         return await get_vpn_status(request, username=username, checker=checker)
@@ -74,7 +78,7 @@ async def disconnect_vpn(
 ) -> VPNStatus:
     """Disconnect from the VPN."""
     try:
-        status_obj = await vpn_service.disconnect()
+        await vpn_service.disconnect()
         # Trigger an immediate check of IP
         await checker.refresh()
         return await get_vpn_status(request, username=username, checker=checker)
@@ -90,7 +94,7 @@ async def reconnect_vpn(
 ) -> VPNStatus:
     """Cycle the VPN connection or switch to a new server."""
     try:
-        status_obj = await vpn_service.reconnect(server_id)
+        await vpn_service.reconnect(server_id)
         await checker.refresh()
         return await get_vpn_status(request, username=username, checker=checker)
     except Exception as e:
@@ -160,3 +164,92 @@ async def disable_killswitch(username: str = Depends(get_current_user)) -> KillS
         return KillSwitchStatus(enabled=False)
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.post(
+    "/configs/upload",
+    response_model=list[VPNConfigUploadResult],
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["files"],
+                        "properties": {
+                            "files": {
+                                "type": "array",
+                                "items": {"type": "string", "format": "binary"},
+                            }
+                        },
+                    }
+                }
+            },
+        }
+    },
+)
+async def upload_vpn_configs(
+    request: Request,
+    username: str = Depends(get_current_user),
+) -> list[VPNConfigUploadResult]:
+    """Authenticate and bound the request before parsing multipart data."""
+    length = request.headers.get("content-length", "")
+    if not length.isdecimal():
+        raise HTTPException(411, "Content-Length required")
+    if len(length) > 9 or int(length) > 384 * 1024:
+        raise HTTPException(413, "Upload up to 32 configs of 10 KiB each")
+
+    results: list[VPNConfigUploadResult] = []
+    async with request.form(max_files=32, max_fields=0) as form:
+        files = form.getlist("files")
+        if not files or len(files) != len(form.multi_items()):
+            raise HTTPException(400, "Expected config files in the files field")
+        for file in files:
+            if not isinstance(file, UploadFile):
+                raise HTTPException(400, "Expected file upload")
+            name = file.filename or ""
+            try:
+                content = await file.read(MAX_CONFIG_SIZE + 1)
+                server = await vpn_service.upload_config(name, content)
+                results.append(
+                    VPNConfigUploadResult(
+                        filename=name,
+                        server_id=server.id,
+                        message="Uploaded successfully",
+                    )
+                )
+            except ValueError as exc:
+                results.append(VPNConfigUploadResult(filename=name, message=str(exc)))
+            except OSError:
+                results.append(
+                    VPNConfigUploadResult(
+                        filename=name, message="Unable to save config"
+                    )
+                )
+    if not any(result.server_id for result in results):
+        raise HTTPException(
+            400, "; ".join(f"{r.filename}: {r.message}" for r in results)
+        )
+    return results
+
+
+@router.delete("/configs/{server_id}", response_model=VPNConfigDeleteResult)
+async def delete_vpn_config(
+    server_id: str,
+    username: str = Depends(get_current_user),
+) -> VPNConfigDeleteResult:
+    """Delete a VPN config file by server ID."""
+    try:
+        await vpn_service.delete_config(server_id)
+        return VPNConfigDeleteResult(
+            server_id=server_id, message="Deleted successfully"
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except (OSError, RuntimeError):
+        raise HTTPException(
+            503, "Unable to verify VPN state or remove config"
+        ) from None

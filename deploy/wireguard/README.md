@@ -37,12 +37,19 @@ surfshark-br-sao.conf     # Brazil - São Paulo
 
 ## Placement
 
-Place the renamed `.conf` files in:
-```
-/etc/wireguard/configs/
-```
+Open **VPN Manager → Upload** over a trusted HTTPS connection. Select up to
+32 single-peer WireGuard client profiles, each at most 10 KiB. These files
+contain private keys. Uploading a profile does not connect to it.
 
-The backend will scan this directory and present available servers in the UI.
+Use letters, digits, underscores, dots and hyphens in filenames. Start with
+a letter, digit or underscore. The interface name (usually `wg0.conf`) is
+reserved. Duplicate names are rejected. To replace a profile, disconnect
+from it and delete it before uploading a new copy.
+
+The web uploader accepts the fields in the example below plus `MTU`,
+`ListenPort` and `PresharedKey`. Use one line per field and comma-separated
+IP lists. The uploader strips comments and rejects scripts, unknown fields
+and multiple peers.
 
 ## Config File Structure
 
@@ -70,8 +77,6 @@ PersistentKeepalive = 25
 
 ## Permissions
 
-After placing files:
-```bash
-sudo chmod 600 /etc/wireguard/configs/*.conf
-sudo chown root:root /etc/wireguard/configs/*.conf
-```
+The service creates uploaded profiles with mode `0600` in
+`/etc/wireguard/configs/`. For manual installation, use the installer's
+`root:gateway` ownership and mode `0640` so the service can read the file.

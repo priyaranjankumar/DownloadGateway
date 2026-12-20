@@ -53,3 +53,14 @@ class KillSwitchStatus(BaseModel):
     """Whether the iptables kill switch is active."""
 
     enabled: bool
+
+
+class VPNConfigUploadResult(BaseModel):
+    filename: str
+    server_id: str | None = None
+    message: str
+
+
+class VPNConfigDeleteResult(BaseModel):
+    server_id: str
+    message: str

@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import re
+import tempfile
 from pathlib import Path
-from typing import Any
 
 import structlog
 
 from app.config import settings
 from app.schemas.vpn import ServerInfo, VPNStatus
+from app.services.wireguard_config import parse_profile
 from app.utils.process import run_command
 
 log = structlog.get_logger(__name__)
+
+_SERVER_ID = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9._-]{0,249}")
 
 # Pattern: surfshark-<country_code>-<city>.conf  (e.g. surfshark-us-nyc.conf)
 _SERVER_RE = re.compile(
@@ -28,6 +32,8 @@ class VPNService:
     def __init__(self) -> None:
         self._config_dir = settings.wireguard_config_dir
         self._interface = settings.wireguard_interface
+        self._interface_path = Path("/etc/wireguard") / f"{self._interface}.conf"
+        self._lock = asyncio.Lock()
 
     # -- public API ----------------------------------------------------------
 
@@ -37,21 +43,25 @@ class VPNService:
         1. Symlink or copy the matching config file to ``/etc/wireguard/<interface>.conf``.
         2. Bring the interface up via ``wg-quick up``.
         """
+        async with self._lock:
+            return await self._connect(server_id)
+
+    async def _connect(self, server_id: str) -> VPNStatus:
         src = self._config_path(server_id)
-        if not src.exists():
+        if not src.is_file():
             raise FileNotFoundError(f"Config not found for server {server_id!r}")
 
         # Ensure any existing connection is torn down first
         await self._safe_down()
 
-        dst = Path("/etc/wireguard") / f"{self._interface}.conf"
+        dst = self._interface_path
         try:
             if dst.exists() or dst.is_symlink():
                 dst.unlink()
             # Try to symlink first so resolve() works to find the original file name
             dst.symlink_to(src)
         except Exception as e:
-            log.warn("vpn_symlink_failed_falling_back_to_copy", src=str(src), dst=str(dst), error=str(e))
+            log.warning("vpn_symlink_failed_falling_back_to_copy", src=str(src), dst=str(dst), error=str(e))
             # Fallback to copy in python if symlinking fails
             import shutil
             shutil.copy(str(src), str(dst))
@@ -62,20 +72,19 @@ class VPNService:
 
     async def disconnect(self) -> VPNStatus:
         """Bring the WireGuard interface down."""
-        await run_command(
-            "wg-quick", "down", self._interface, sudo=True, check=False,
-        )
-        log.info("vpn_disconnected")
-        return await self.get_status()
+        async with self._lock:
+            await self._safe_down()
+            log.info("vpn_disconnected")
+            return await self.get_status()
 
     async def reconnect(self, server_id: str | None = None) -> VPNStatus:
-        """Cycle the connection.  If *server_id* is given switch servers."""
-        await self._safe_down()
-        if server_id:
-            return await self.connect(server_id)
-        # bring the same interface back up
-        await run_command("wg-quick", "up", self._interface, sudo=True)
-        return await self.get_status()
+        """Cycle the connection. If server_id is given switch servers."""
+        async with self._lock:
+            if server_id:
+                return await self._connect(server_id)
+            await self._safe_down()
+            await run_command("wg-quick", "up", self._interface, sudo=True)
+            return await self.get_status()
 
     async def get_status(self) -> VPNStatus:
         """Parse ``wg show`` output into a ``VPNStatus``."""
@@ -107,70 +116,70 @@ class VPNService:
         if not config_dir.is_dir():
             return servers
 
-        for entry in sorted(config_dir.iterdir()):
-            if not entry.suffix == ".conf":
+        for entry in sorted(config_dir.glob("*.conf")):
+            if entry.stem == self._interface or entry.is_symlink() or not entry.is_file():
                 continue
-            # skip the active interface config itself
-            if entry.stem == self._interface:
-                continue
-            m = _SERVER_RE.match(entry.name)
-            if m:
-                cc = m.group("cc").upper()
-                city = m.group("city").replace("-", " ").title()
-                sid = entry.stem
-                servers.append(
-                    ServerInfo(
-                        id=sid,
-                        name=f"{cc} – {city}",
-                        country=cc,
-                        city=city,
-                        hostname=sid,
-                        country_code=cc,
-                    )
-                )
-            else:
-                # non-standard naming — use filename as-is
-                sid = entry.stem
-                servers.append(
-                    ServerInfo(
-                        id=sid,
-                        name=sid,
-                        country="",
-                        city="",
-                        hostname=sid,
-                        country_code="",
-                    )
-                )
+            servers.append(self._server_info(entry))
         return servers
 
+    @staticmethod
+    def _server_info(path: Path) -> ServerInfo:
+        match = _SERVER_RE.fullmatch(path.name)
+        cc = match.group("cc").upper() if match else ""
+        city = match.group("city").replace("-", " ").title() if match else ""
+        return ServerInfo(
+            id=path.stem, name=f"{cc} – {city}" if match else path.stem,
+            country=cc, city=city, hostname=path.stem, country_code=cc,
+        )
+
     async def get_current_server(self) -> dict[str, str] | None:
-        """Determine the currently active server from the active config."""
-        conf = Path("/etc/wireguard") / f"{self._interface}.conf"
-        if not conf.exists() and not conf.is_symlink():
+        """Use the actual symlink target even for non-Surfshark filenames."""
+        if not self._interface_path.exists():
             return None
-        # Try to read the actual file and match against known configs
-        try:
-            target = conf.resolve()
-            m = _SERVER_RE.match(target.name)
-            if m:
-                cc = m.group("cc").upper()
-                city = m.group("city").replace("-", " ").title()
-                return {
-                    "id": target.stem,
-                    "name": f"{cc} – {city}",
-                    "country": cc,
-                    "city": city,
-                }
-        except Exception:
-            pass
-        return {"id": self._interface, "name": self._interface, "country": "", "city": ""}
+        target = self._interface_path.resolve()
+        return self._server_info(target).model_dump()
+
+    async def upload_config(self, filename: str, content: bytes) -> ServerInfo:
+        """Publish a complete, private profile without replacing any existing entry."""
+        if not filename.endswith(".conf") or not _SERVER_ID.fullmatch(filename[:-5]):
+            raise ValueError("Expected a simple .conf filename with letters, numbers, dots, - or _")
+        dest = self._config_path(filename[:-5])
+        profile = parse_profile(content)
+        async with self._lock:
+            # A same-directory hard link publishes atomically and fails on duplicates.
+            with tempfile.NamedTemporaryFile(dir=dest.parent) as tmp:
+                tmp.write(profile)
+                tmp.flush()
+                try:
+                    os.link(tmp.name, dest)
+                except FileExistsError:
+                    raise ValueError("A config with this name already exists") from None
+        log.info("vpn_config_uploaded", filename=filename)
+        return self._server_info(dest)
+
+    async def delete_config(self, server_id: str) -> None:
+        """Never remove an active profile, including when its identity is unclear."""
+        async with self._lock:
+            path = self._config_path(server_id)
+            if not path.is_file():
+                raise FileNotFoundError("Config not found")
+            interfaces = await run_command("wg", "show", "interfaces", sudo=True)
+            if self._interface in interfaces.stdout.split():
+                current = await self.get_current_server()
+                if not current or current["id"] in (server_id, self._interface):
+                    raise ValueError("Disconnect the VPN before deleting this config")
+            path.unlink()
+            log.info("vpn_config_deleted", server_id=server_id)
 
     # -- helpers -------------------------------------------------------------
 
     def _config_path(self, server_id: str) -> Path:
-        """Resolve a server id to a config file path, preventing traversal."""
-        safe = Path(server_id).name  # strip directory components
-        return Path(self._config_dir) / f"{safe}.conf"
+        if server_id in ("", ".", "..", self._interface) or Path(server_id).name != server_id:
+            raise ValueError("Invalid or reserved server ID")
+        path = Path(self._config_dir) / f"{server_id}.conf"
+        if path.is_symlink():
+            raise ValueError("Config links cannot be managed")
+        return path
 
     async def _safe_down(self) -> None:
         """Bring interface down, ignoring errors if already down."""
