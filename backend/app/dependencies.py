@@ -2,22 +2,18 @@
 
 from __future__ import annotations
 
+import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-import jwt
 
-from app.config import settings
-from app.services.auth import AuthService
 from app.services.aria2 import Aria2Client
+from app.services.auth import AuthService
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 auth_service = AuthService()
 
 async def get_current_user(token: str = Depends(oauth2_scheme)) -> str:
     """Decode and validate a JWT from the request header, returning the username."""
-    import structlog
-    l = structlog.get_logger(__name__)
-    l.info("jwt_token_received", token=token)
     try:
         payload = AuthService.decode_token(token)
         username: str | None = payload.get("sub")
