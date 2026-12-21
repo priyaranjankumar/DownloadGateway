@@ -20,6 +20,7 @@ ALLOWED_COMMANDS: dict[str, str] = {
     "journalctl": "/usr/bin/journalctl",
     "resolvconf": "/usr/sbin/resolvconf",
     "ip": "/usr/sbin/ip",
+    "ping": "/usr/bin/ping",
     "cp": "/usr/bin/cp",
     "rm": "/usr/bin/rm",
 }

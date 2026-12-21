@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 from pathlib import Path
-import time
+import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
@@ -26,6 +27,7 @@ from app.services.ip_checker import IPCheckerService
 from app.services.killswitch import KillSwitchService
 from app.services.vpn import VPNService
 from app.services.wireguard_config import MAX_CONFIG_SIZE
+from app.utils.process import run_command
 
 router = APIRouter(prefix="/vpn", tags=["vpn"])
 
@@ -87,21 +89,44 @@ class KeypairRequest(BaseModel):
     save_private_key: bool = True
 
 
+_PING_TIME_RE = re.compile(r"time=([0-9]+(?:\.[0-9]+)?)\s*ms", re.IGNORECASE)
+_HOST_LABEL_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
+
+
+def _is_valid_host(host: str) -> bool:
+    if not host or len(host) > 253 or host.startswith("-"):
+        return False
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return all(_HOST_LABEL_RE.fullmatch(label) for label in host.split("."))
+
+
 @router.get("/servers/latency")
 async def probe_server_latency(username: str = Depends(get_current_user)) -> dict[str, int | None]:
-    """Best-effort TCP handshake latency probe for each configured WireGuard endpoint."""
+    """On-demand IPv4 ICMP ping probe for each configured WireGuard endpoint."""
     results: dict[str, int | None] = {}
     config_dir = Path(settings.wireguard_config_dir)
     if not config_dir.is_dir():
         return results
 
-    async def probe(server_id: str, host: str, port: int) -> None:
-        start = time.monotonic()
+    async def probe(server_id: str, host: str) -> None:
+        if not _is_valid_host(host):
+            results[server_id] = None
+            return
         try:
-            _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=1.5)
-            writer.close()
-            await writer.wait_closed()
-            results[server_id] = int((time.monotonic() - start) * 1000)
+            res = await run_command(
+                "ping", "-4", "-n", "-c", "1", "-W", "2", "--", host,
+                timeout=3,
+                check=False,
+                sudo=False,
+            )
+            if res.returncode != 0:
+                results[server_id] = None
+                return
+            match = _PING_TIME_RE.search(res.stdout)
+            results[server_id] = int(round(float(match.group(1)))) if match else None
         except Exception:
             results[server_id] = None
 
@@ -110,15 +135,18 @@ async def probe_server_latency(username: str = Depends(get_current_user)) -> dic
         if entry.stem == settings.wireguard_interface or entry.is_symlink() or not entry.is_file():
             continue
         try:
+            found_endpoint = False
             for raw in entry.read_text(errors="replace").splitlines():
                 line = raw.partition("#")[0].strip()
                 k, sep, v = line.partition("=")
                 if sep and k.strip() == "Endpoint":
-                    host, _, port_str = v.strip().rpartition(":")
+                    host, _, _ = v.strip().rpartition(":")
                     host = host.strip("[]")
-                    port = int(port_str) if port_str.isdecimal() else 51820
-                    tasks.append(probe(entry.stem, host, port))
+                    tasks.append(probe(entry.stem, host))
+                    found_endpoint = True
                     break
+            if not found_endpoint:
+                results[entry.stem] = None
         except OSError:
             results[entry.stem] = None
     if tasks:

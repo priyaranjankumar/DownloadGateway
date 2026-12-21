@@ -500,3 +500,33 @@ class NewFeaturesTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(res)
             mock_warn.assert_called_once()
 
+    # -- VPN ICMP ping latency probe ----------------------------------------
+    async def test_vpn_latency_probe_uses_icmp_ping(self):
+        self.app.dependency_overrides[get_current_user] = lambda: "admin"
+        wg_dir = Path(self.tmp.name) / "wg"
+        wg_dir.mkdir()
+        (wg_dir / "my-kul.conf").write_text("[Peer]\nEndpoint = my-kul.prod.surfshark.com:51820\n")
+        (wg_dir / "sg-sng.conf").write_text("[Peer]\nEndpoint = sg-sng.prod.surfshark.com:51820\n")
+        (wg_dir / "bad.conf").write_text("[Peer]\nEndpoint = -evilflag:51820\n")
+
+        async def fake_run(cmd, *args, **kwargs):
+            self.assertEqual(cmd, "ping")
+            self.assertFalse(kwargs.get("sudo", False))
+            host = args[-1]
+            if host == "my-kul.prod.surfshark.com":
+                return CommandResult(returncode=0, stdout="64 bytes: icmp_seq=1 ttl=53 time=164.3 ms\n", stderr="")
+            return CommandResult(returncode=1, stdout="", stderr="")
+
+        old_dir = app_config.wireguard_config_dir
+        app_config.wireguard_config_dir = str(wg_dir)
+        self.addCleanup(setattr, app_config, "wireguard_config_dir", old_dir)
+
+        with patch("app.routers.vpn.run_command", side_effect=fake_run) as mock_run:
+            resp = self.client.get("/api/vpn/servers/latency")
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"bad": None, "my-kul": 164, "sg-sng": None})
+        # Flag-like hostname must never be passed to ping
+        self.assertEqual(mock_run.await_count, 2)
+
+
