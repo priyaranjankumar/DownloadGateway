@@ -25,14 +25,18 @@ export function useActiveDownloads() {
   })
 }
 
-export function useDownloadStats() {
+export function useDownloadStats(options?: {
+  enabled?: boolean
+  refetchInterval?: number | false
+}) {
   return useQuery<GlobalStats>({
     queryKey: QUERY_KEYS.DOWNLOAD_STATS,
     queryFn: async () => {
       const { data } = await api.get<GlobalStats>('/downloads/stats')
       return data
     },
-    refetchInterval: 2000,
+    enabled: options?.enabled ?? true,
+    refetchInterval: options?.refetchInterval ?? 2000,
   })
 }
 

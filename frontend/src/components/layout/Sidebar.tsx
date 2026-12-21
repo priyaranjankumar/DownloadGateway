@@ -34,7 +34,7 @@ const navItems = [
 
 export default function Sidebar({ className, onClose, collapsible = false }: SidebarProps) {
   const { data: vpn } = useVPNStatus()
-  const { data: stats } = useDownloadStats()
+  const { data: stats } = useDownloadStats({ refetchInterval: 10_000 })
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (!collapsible) return false
     try {

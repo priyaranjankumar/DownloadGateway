@@ -28,7 +28,10 @@ export default function AppLayout() {
 
   // Hooks always run in the same order; queries/WS are gated by `enabled`.
   const { data: user, isLoading, isError } = useCurrentUser()
-  const { data: dlStats } = useDownloadStats()
+  const { data: dlStats } = useDownloadStats({
+    enabled: Boolean(token && user),
+    refetchInterval: false,
+  })
   const addDownload = useAddDownload()
   const pauseAll = usePauseAll()
   const uploadVPN = useUploadVPNConfigs()

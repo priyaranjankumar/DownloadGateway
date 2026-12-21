@@ -11,25 +11,18 @@ import { useVPNServers, useKillSwitch } from '@/hooks/use-vpn'
 import { useDownloadHistory, useDownloads } from '@/hooks/use-downloads'
 import { ROUTES } from '@/lib/constants'
 
-function OnboardingChecklist() {
+function OnboardingChecklist({ onDismiss }: { onDismiss: () => void }) {
   const navigate = useNavigate()
   const { data: servers } = useVPNServers()
   const { data: ks } = useKillSwitch()
   const { data: downloads } = useDownloads()
   const { data: history } = useDownloadHistory()
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      return localStorage.getItem('onboarding-dismissed') === '1'
-    } catch {
-      return false
-    }
-  })
 
   const hasServer = (servers?.length ?? 0) > 0
   const hasKS = Boolean(ks?.enabled)
   const hasDownload = (downloads?.length ?? 0) > 0 || (history?.length ?? 0) > 0
 
-  if (dismissed || (hasServer && hasKS && hasDownload)) return null
+  if (hasServer && hasKS && hasDownload) return null
 
   const steps = [
     { done: hasServer, label: 'Upload a WireGuard .conf profile', to: ROUTES.VPN },
@@ -48,14 +41,7 @@ function OnboardingChecklist() {
           <button
             type="button"
             aria-label="Dismiss checklist"
-            onClick={() => {
-              setDismissed(true)
-              try {
-                localStorage.setItem('onboarding-dismissed', '1')
-              } catch {
-                // ignore storage quota errors
-              }
-            }}
+            onClick={onDismiss}
             className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -86,9 +72,26 @@ function OnboardingChecklist() {
 }
 
 export default function DashboardPage() {
+  const [onboardingDismissed, setOnboardingDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('onboarding-dismissed') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const handleDismissOnboarding = () => {
+    setOnboardingDismissed(true)
+    try {
+      localStorage.setItem('onboarding-dismissed', '1')
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <OnboardingChecklist />
+      {!onboardingDismissed && <OnboardingChecklist onDismiss={handleDismissOnboarding} />}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <SpeedGauge />
