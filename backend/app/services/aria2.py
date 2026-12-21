@@ -217,6 +217,18 @@ class Aria2Client:
     async def change_global_option(self, options: dict[str, str]) -> str:
         return await self._call("aria2.changeGlobalOption", [options])
 
+    async def get_files(self, gid: str) -> list[dict[str, Any]]:
+        return await self._call("aria2.getFiles", [gid]) or []
+
+    async def get_peers(self, gid: str) -> list[dict[str, Any]]:
+        return await self._call("aria2.getPeers", [gid]) or []
+
+    async def get_option(self, gid: str) -> dict[str, str]:
+        return await self._call("aria2.getOption", [gid]) or {}
+
+    async def change_option(self, gid: str, options: dict[str, str]) -> str:
+        return await self._call("aria2.changeOption", [gid, options])
+
     async def get_version(self) -> dict[str, Any]:
         return await self._call("aria2.getVersion")
 

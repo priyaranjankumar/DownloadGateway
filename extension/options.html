@@ -24,7 +24,27 @@
           <input type="password" id="apiToken" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
           <button type="button" id="toggleTokenBtn" class="icon-btn">Show</button>
         </div>
-        <div class="help-text">Generate this token from your Download Gateway profile page.</div>
+        <div class="help-text">Generate a revocable token from Download Gateway → Settings → Browser Extension.</div>
+      </div>
+
+      <div class="input-group">
+        <label for="defaultDir">Default Destination Folder (Optional)</label>
+        <input type="text" id="defaultDir" placeholder="/downloads">
+        <div class="help-text">Absolute path inside your configured download roots.</div>
+      </div>
+
+      <div class="input-group">
+        <label for="excludedDomains">Excluded Domains / Paths</label>
+        <textarea id="excludedDomains" rows="3" placeholder="example.com/files&#10;internal.local"></textarea>
+        <div class="help-text">One domain or URL substring per line. Context-menu fallback skips auto-detecting direct file URLs matching these entries.</div>
+      </div>
+
+      <label class="checkbox-row" for="forwardHeaders">
+        <input type="checkbox" id="forwardHeaders">
+        <span>Forward Referer, User-Agent &amp; accessible cookies (opt-in)</span>
+      </label>
+      <div class="help-text" style="margin-top: -12px;">
+        Only sends page metadata from the active tab to your own gateway when enabled. HttpOnly cookies are never read.
       </div>
 
       <div class="actions">

@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
+import { useSearchParams } from 'react-router'
 import { useFolderList } from '@/hooks/use-files'
 import { Plus, Link as LinkIcon, FileUp, Sparkles, Clock, FolderOpen, Loader2 } from 'lucide-react'
 import {
@@ -14,9 +15,10 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useConfirmDialog } from '@/components/ConfirmDialog'
 import { useAddDownload } from '@/hooks/use-downloads'
 import { useCreateSchedule } from '@/hooks/use-schedules'
-import { errorDetail } from '@/lib/api'
+import api, { errorDetail } from '@/lib/api'
 import { toast } from 'sonner'
 
 interface AddDownloadDialogProps {
@@ -44,9 +46,27 @@ async function submitUrisInBatch(
 }
 
 export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDownloadDialogProps) {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { confirmAction, confirmDialog } = useConfirmDialog()
   const [open, setOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('uris')
   const [urisInput, setUrisInput] = useState('')
+
+  // Support Header "+" (?new=1) and PWA share_target (?url= / ?text=)
+  useEffect(() => {
+    const isNew = searchParams.get('new') === '1'
+    const sharedUrl = searchParams.get('url') || searchParams.get('text')
+    if (isNew || sharedUrl) {
+      setOpen(true)
+      if (sharedUrl) setUrisInput(sharedUrl)
+      const next = new URLSearchParams(searchParams)
+      next.delete('new')
+      next.delete('url')
+      next.delete('text')
+      next.delete('title')
+      setSearchParams(next, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
   const [separateLines, setSeparateLines] = useState(true)
   const [torrentB64, setTorrentB64] = useState('')
   const [torrentName, setTorrentName] = useState('')
@@ -196,6 +216,26 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
               return
             }
           } else {
+            // Duplicate warning check for single URI
+            if (uris.length === 1) {
+              try {
+                const { data: dup } = await api.get<{ duplicate: boolean; source: string | null; name: string | null }>(
+                  '/downloads/check-duplicate',
+                  { params: { uri: uris[0] } }
+                )
+                if (dup.duplicate) {
+                  const ok = await confirmAction({
+                    title: 'Possible Duplicate',
+                    description: `"${dup.name || uris[0]}" already exists in your ${dup.source}. Queue it anyway?`,
+                    confirmLabel: 'Queue Anyway',
+                    destructive: false,
+                  })
+                  if (!ok) return
+                }
+              } catch {
+                // Non-blocking check
+              }
+            }
             await toast.promise(
               addDownloadMutation.mutateAsync({
                 uris,
@@ -246,6 +286,8 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
   }
 
   return (
+    <>
+    {confirmDialog}
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button className="bg-[#4f46e5] hover:bg-[#4338ca] text-white font-semibold text-xs rounded-xl py-4.5 px-4 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 gap-1.5 cursor-pointer" />}>
         <Plus className="w-4 h-4" />
@@ -427,5 +469,6 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
         </form>
       </DialogContent>
     </Dialog>
+    </>
   )
 }

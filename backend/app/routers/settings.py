@@ -51,7 +51,12 @@ async def get_settings(
 
     parsed_settings: dict[str, Any] = {}
     for field_name, field_info in AppSettings.model_fields.items():
-        if field_name in ("aria2_rpc_secret", "aria2_rpc_secret_set"):
+        if field_name in (
+            "aria2_rpc_secret",
+            "aria2_rpc_secret_set",
+            "webhook_token",
+            "webhook_token_set",
+        ):
             continue
         val = settings_dict.get(field_name)
         if val is None:
@@ -74,6 +79,10 @@ async def get_settings(
     parsed_settings["aria2_rpc_secret_set"] = bool(
         (settings_dict.get("aria2_rpc_secret") or "").strip()
         or app_config.aria2_rpc_secret
+    )
+    parsed_settings["webhook_token"] = None
+    parsed_settings["webhook_token_set"] = bool(
+        (settings_dict.get("webhook_token") or "").strip()
     )
 
     needs_aria2_fallback = any(
@@ -123,6 +132,12 @@ async def update_settings(
     """Update application settings and apply aria2 options atomically in one RPC."""
     update_data = req.model_dump(exclude_unset=True)
     update_data.pop("aria2_rpc_secret_set", None)
+    update_data.pop("webhook_token_set", None)
+
+    if "webhook_token" in update_data:
+        raw_wh_token = update_data.pop("webhook_token")
+        if isinstance(raw_wh_token, str) and raw_wh_token.strip():
+            update_data["webhook_token"] = raw_wh_token.strip()
 
     # Blank/whitespace/null secret means "keep existing secret".
     new_secret: str | None = None

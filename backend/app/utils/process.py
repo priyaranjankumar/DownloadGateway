@@ -15,6 +15,7 @@ ALLOWED_COMMANDS: dict[str, str] = {
     "wg-quick": "/usr/bin/wg-quick",
     "wg": "/usr/bin/wg",
     "iptables": "/usr/sbin/iptables",
+    "ip6tables": "/usr/sbin/ip6tables",
     "iptables-save": "/usr/sbin/iptables-save",
     "journalctl": "/usr/bin/journalctl",
     "resolvconf": "/usr/sbin/resolvconf",

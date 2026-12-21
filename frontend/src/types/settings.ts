@@ -17,4 +17,19 @@ export interface AppSettings {
   bw_day_end?: string | null
   bw_day_limit?: number | null
   bw_night_limit?: number | null
+  history_retention_days?: number | null
+  pause_on_vpn_drop?: boolean | null
+  auto_disconnect_when_idle?: boolean | null
+  disk_guard_min_free_gb?: number | null
+  watch_folder_enabled?: boolean | null
+  watch_folder_path?: string | null
+  webhook_url?: string | null
+  webhook_provider?: string | null
+  webhook_chat_id?: string | null
+  webhook_token?: string | null
+  webhook_token_set?: boolean | null
+  jellyfin_webhook_url?: string | null
+  auto_extract_archives?: boolean | null
+  delete_archive_after_extract?: boolean | null
+  accent_color?: string | null
 }

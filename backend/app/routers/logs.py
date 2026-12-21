@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+import structlog
 
 from app.services.log_streamer import LogStreamer
 from app.dependencies import get_current_user
 
+log = structlog.get_logger(__name__)
 router = APIRouter(prefix="/logs", tags=["logs"])
 
 # Instantiate the service
@@ -30,7 +32,8 @@ async def get_logs(
             detail=str(e),
         )
     except Exception as e:
+        log.error("logs_retrieval_failed", source=source, error=str(e))
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to retrieve logs: {e}",
+            detail="Failed to retrieve logs",
         )

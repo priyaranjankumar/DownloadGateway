@@ -7,7 +7,6 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <!-- Header -->
   <header>
     <div class="brand">
       <div class="brand-logo">
@@ -19,31 +18,34 @@
       </div>
       <span class="brand-title">Download Gateway</span>
     </div>
-    
+
     <div class="header-actions">
-      <div id="statusBadge" class="status-badge disconnected" title="Disconnected">
+      <div id="vpnBadge" class="status-badge unknown" title="VPN Status">
+        <span class="status-dot"></span>
+        <span id="vpnText">VPN</span>
+      </div>
+      <div id="statusBadge" class="status-badge disconnected" title="Gateway Connection">
         <span class="status-dot"></span>
         <span id="statusText">Offline</span>
       </div>
-      <button id="optionsBtn" class="icon-btn" title="Extension Settings">
+      <button id="optionsBtn" class="icon-btn" title="Extension Settings" aria-label="Extension Settings">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M1220a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
         </svg>
       </button>
     </div>
   </header>
 
-  <!-- Speed Summary Bar -->
   <div class="stats-bar" id="statsBar">
     <div class="stat-item">
       <span class="stat-label">DOWN</span>
-      <span class="stat-value" id="downSpeed">0 KB/s</span>
+      <span class="stat-value" id="downSpeed">0 B/s</span>
     </div>
     <div class="stat-divider"></div>
     <div class="stat-item">
       <span class="stat-label">UP</span>
-      <span class="stat-value" id="upSpeed">0 KB/s</span>
+      <span class="stat-value" id="upSpeed">0 B/s</span>
     </div>
     <div class="stat-divider"></div>
     <div class="stat-item">
@@ -52,7 +54,6 @@
     </div>
   </div>
 
-  <!-- Navigation Tabs -->
   <nav class="nav-tabs">
     <button class="nav-tab active" data-tab="addTab">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -65,13 +66,12 @@
   </nav>
 
   <main>
-    <!-- TAB 1: Add Download -->
     <div id="addTab" class="tab-content active">
       <div class="form-group">
         <label for="urlInput">Download URL(s)</label>
         <div class="input-wrapper">
           <textarea id="urlInput" placeholder="Paste URL(s) here, one per line..." rows="3"></textarea>
-          <button id="captureTabBtn" class="small-action-btn" title="Insert Current Tab URL">
+          <button id="captureTabBtn" type="button" class="small-action-btn" title="Insert Current Tab URL">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
             Current Tab
           </button>
@@ -79,11 +79,13 @@
       </div>
 
       <div class="form-group">
-        <label for="dirInput">Download Subfolder <span class="opt">(Optional)</span></label>
-        <input type="text" id="dirInput" placeholder="e.g. Movies/2026 or Downloads">
+        <label for="dirSelect">Destination Folder <span class="opt">(Optional)</span></label>
+        <select id="dirSelect">
+          <option value="">Default Download Folder</option>
+        </select>
       </div>
 
-      <button id="downloadBtn" class="primary-btn">
+      <button id="downloadBtn" type="button" class="primary-btn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
         <span>Start Download</span>
       </button>
@@ -91,7 +93,6 @@
       <div id="messageArea" class="message-banner"></div>
     </div>
 
-    <!-- TAB 2: Live Activity -->
     <div id="activityTab" class="tab-content">
       <div id="downloadsList" class="downloads-list">
         <div class="empty-state">

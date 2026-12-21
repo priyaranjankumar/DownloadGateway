@@ -139,12 +139,17 @@ class VPNService:
         target = self._interface_path.resolve()
         return self._server_info(target).model_dump()
 
-    async def upload_config(self, filename: str, content: bytes) -> ServerInfo:
+    async def upload_config(
+        self,
+        filename: str,
+        content: bytes,
+        fallback_private_key: str | None = None,
+    ) -> ServerInfo:
         """Publish a complete, private profile without replacing any existing entry."""
         if not filename.endswith(".conf") or not _SERVER_ID.fullmatch(filename[:-5]):
             raise ValueError("Expected a simple .conf filename with letters, numbers, dots, - or _")
         dest = self._config_path(filename[:-5])
-        profile = parse_profile(content)
+        profile = parse_profile(content, fallback_private_key=fallback_private_key)
         async with self._lock:
             # A same-directory hard link publishes atomically and fails on duplicates.
             with tempfile.NamedTemporaryFile(dir=dest.parent) as tmp:

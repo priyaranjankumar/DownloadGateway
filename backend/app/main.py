@@ -19,7 +19,10 @@ from app.database import init_db, execute_query, fetch_all
 from app.utils.logging import setup_logging
 from app.utils.process import run_command
 from app.services.aria2 import Aria2Client, Aria2EventListener, sync_aria2_settings
+from app.services.automation import AutomationService, process_completed_download
 from app.services.ip_checker import IPCheckerService
+from app.services.metrics_history import MetricsHistoryService
+from app.services.notifications import send_webhook_notification
 from app.services.scheduler import SchedulerService
 from app.services.bandwidth_scheduler import BandwidthScheduler
 from app.schemas.vpn import IPInfo
@@ -31,6 +34,7 @@ log = structlog.get_logger(__name__)
 # Import routers
 from app.routers import (
     auth,
+    automation,
     vpn,
     downloads,
     system,
@@ -54,6 +58,7 @@ _ARIA2_EVENT_MAP: dict[str, str] = {
 }
 
 _aria2_client: Aria2Client | None = None
+_metrics_history: MetricsHistoryService | None = None
 
 
 async def on_aria2_event(event_type: str, event_data: dict[str, Any]) -> None:
@@ -114,6 +119,26 @@ async def on_aria2_event(event_type: str, event_data: dict[str, Any]) -> None:
         except Exception as e:
             log.error("failed_to_save_download_history", gid=gid, error=str(e), exc_info=True)
 
+        if event_type == "onDownloadComplete":
+            if _metrics_history is not None:
+                _metrics_history.record_marker("download_complete", status_data.get("name") or gid)
+            asyncio.create_task(process_completed_download(status_data))
+            asyncio.create_task(
+                send_webhook_notification(
+                    "Download Complete",
+                    status_data.get("name") or gid,
+                    event="download_complete",
+                )
+            )
+        elif event_type == "onDownloadError":
+            asyncio.create_task(
+                send_webhook_notification(
+                    "Download Failed",
+                    status_data.get("name") or gid,
+                    event="download_error",
+                )
+            )
+
 async def on_ip_changed(ip_info: IPInfo) -> None:
     """Callback triggered when public IP changes."""
     log.warning("public_ip_changed_broadcast", ip=ip_info.ip, country=ip_info.country)
@@ -154,7 +179,7 @@ async def _detect_lan_subnet(default_subnet: str) -> str:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Lifecycle events manager for database and external connections."""
-    global _aria2_client
+    global _aria2_client, _metrics_history
     log.info("application_startup_init")
 
     if settings.secret_key == "CHANGE-ME-ON-FIRST-RUN":
@@ -199,9 +224,18 @@ async def lifespan(app: FastAPI):
     scheduler.start()
     app.state.scheduler = scheduler
     
-    # 5. Start bandwidth scheduler
+    # 5. Start bandwidth scheduler, metrics history & automation service
     bw_scheduler.start()
     app.state.bw_scheduler = bw_scheduler
+
+    metrics_history = MetricsHistoryService()
+    metrics_history.start(aria2, system.system_service)
+    app.state.metrics_history = metrics_history
+    _metrics_history = metrics_history
+
+    automation_svc = AutomationService(aria2, vpn.vpn_service, manager)
+    automation_svc.start()
+    app.state.automation = automation_svc
     
     # 6. Check auto-connect settings on startup (reuse router service instances & locks)
     try:
@@ -229,12 +263,15 @@ async def lifespan(app: FastAPI):
     log.info("application_shutdown_cleanup")
     
     # Stop background services
+    await automation_svc.stop()
+    await metrics_history.stop()
     await bw_scheduler.stop()
     await scheduler.stop()
     await ip_checker.close()
     await listener.stop()
     await aria2.close()
     _aria2_client = None
+    _metrics_history = None
 
 def create_app() -> FastAPI:
     """FastAPI Application Factory."""
@@ -274,6 +311,7 @@ def create_app() -> FastAPI:
     app.include_router(logs.router, prefix="/api")
     app.include_router(settings_router.router, prefix="/api")
     app.include_router(schedules.router, prefix="/api")
+    app.include_router(automation.router, prefix="/api")
     
     # Mount WebSocket router
     app.include_router(websocket.router)

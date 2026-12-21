@@ -78,6 +78,50 @@ async def init_db() -> None:
                 dispatched_at   TEXT,
                 error_message   TEXT
             );
+
+            CREATE TABLE IF NOT EXISTS api_tokens (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                jti             TEXT    UNIQUE NOT NULL,
+                label           TEXT    NOT NULL DEFAULT 'Extension',
+                token_hash      TEXT    NOT NULL,
+                created_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+                expires_at      TEXT,
+                last_used_at    TEXT,
+                revoked_at      TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS routing_rules (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                name            TEXT    NOT NULL,
+                pattern         TEXT    NOT NULL,
+                match_type      TEXT    NOT NULL DEFAULT 'extension',
+                destination     TEXT    NOT NULL,
+                auto_extract    INTEGER NOT NULL DEFAULT 0,
+                delete_archive  INTEGER NOT NULL DEFAULT 0,
+                enabled         INTEGER NOT NULL DEFAULT 1,
+                priority        INTEGER NOT NULL DEFAULT 100
+            );
+
+            CREATE TABLE IF NOT EXISTS rss_feeds (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                name            TEXT    NOT NULL,
+                url             TEXT    NOT NULL,
+                include_regex   TEXT,
+                exclude_regex   TEXT,
+                destination     TEXT,
+                enabled         INTEGER NOT NULL DEFAULT 1,
+                last_checked_at TEXT,
+                seen_guids_json TEXT    NOT NULL DEFAULT '[]'
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_download_history_completed_at
+                ON download_history(completed_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_download_history_status
+                ON download_history(status);
+            CREATE INDEX IF NOT EXISTS idx_scheduled_downloads_status_at
+                ON scheduled_downloads(status, schedule_at);
+            CREATE INDEX IF NOT EXISTS idx_api_tokens_jti
+                ON api_tokens(jti);
             """
         )
         await db.commit()

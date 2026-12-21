@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 
+from app.database import execute_query, fetch_one
 from app.services.aria2 import Aria2Client
 from app.services.auth import AuthService
 
@@ -13,7 +16,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 auth_service = AuthService()
 
 async def get_current_user(token: str = Depends(oauth2_scheme)) -> str:
-    """Decode and validate a JWT from the request header, returning the username."""
+    """Decode and validate a JWT from the request header, honoring token revocation."""
     try:
         payload = AuthService.decode_token(token)
         username: str | None = payload.get("sub")
@@ -22,6 +25,22 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> str:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token: missing subject",
                 headers={"WWW-Authenticate": "Bearer"},
+            )
+        jti = payload.get("jti")
+        if jti:
+            row = await fetch_one(
+                "SELECT id, revoked_at FROM api_tokens WHERE jti = ?", (jti,)
+            )
+            if row is None or row["revoked_at"] is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="API token has been revoked",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            now = datetime.now(timezone.utc).isoformat()
+            await execute_query(
+                "UPDATE api_tokens SET last_used_at = ? WHERE id = ?",
+                (now, row["id"]),
             )
         return username
     except jwt.ExpiredSignatureError:

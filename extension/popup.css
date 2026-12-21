@@ -97,6 +97,12 @@ header {
   background: rgba(239, 68, 68, 0.1);
 }
 
+.status-badge.unknown {
+  color: var(--text-muted);
+  border-color: var(--border);
+  background: rgba(255, 255, 255, 0.04);
+}
+
 .status-dot {
   width: 6px;
   height: 6px;
@@ -262,7 +268,7 @@ label {
   position: relative;
 }
 
-textarea, input[type="text"] {
+textarea, input[type="text"], select {
   width: 100%;
   background: rgba(17, 22, 37, 0.8);
   border: 1px solid var(--border);
@@ -278,7 +284,7 @@ textarea {
   resize: none;
 }
 
-textarea:focus, input[type="text"]:focus {
+textarea:focus, input[type="text"]:focus, select:focus {
   outline: none;
   border-color: #4f46e5;
 }

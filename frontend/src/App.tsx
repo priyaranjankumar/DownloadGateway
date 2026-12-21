@@ -1,28 +1,42 @@
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router'
 import AppLayout from '@/components/layout/AppLayout'
-import DashboardPage from '@/pages/DashboardPage'
-import DownloadsPage from '@/pages/DownloadsPage'
-import VPNPage from '@/pages/VPNPage'
-import FilesPage from '@/pages/FilesPage'
-import LogsPage from '@/pages/LogsPage'
-import SettingsPage from '@/pages/SettingsPage'
-import LoginPage from '@/pages/LoginPage'
+
+const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
+const DownloadsPage = lazy(() => import('@/pages/DownloadsPage'))
+const VPNPage = lazy(() => import('@/pages/VPNPage'))
+const FilesPage = lazy(() => import('@/pages/FilesPage'))
+const LogsPage = lazy(() => import('@/pages/LogsPage'))
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
+const LoginPage = lazy(() => import('@/pages/LoginPage'))
+
+function PageFallback() {
+  return (
+    <div className="flex items-center justify-center py-24">
+      <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+    </div>
+  )
+}
+
+function wrap(node: React.ReactNode) {
+  return <Suspense fallback={<PageFallback />}>{node}</Suspense>
+}
 
 const router = createBrowserRouter([
   {
     path: '/login',
-    element: <LoginPage />,
+    element: wrap(<LoginPage />),
   },
   {
     path: '/',
     element: <AppLayout />,
     children: [
-      { index: true, element: <DashboardPage /> },
-      { path: 'downloads', element: <DownloadsPage /> },
-      { path: 'vpn', element: <VPNPage /> },
-      { path: 'files', element: <FilesPage /> },
-      { path: 'logs', element: <LogsPage /> },
-      { path: 'settings', element: <SettingsPage /> },
+      { index: true, element: wrap(<DashboardPage />) },
+      { path: 'downloads', element: wrap(<DownloadsPage />) },
+      { path: 'vpn', element: wrap(<VPNPage />) },
+      { path: 'files', element: wrap(<FilesPage />) },
+      { path: 'logs', element: wrap(<LogsPage />) },
+      { path: 'settings', element: wrap(<SettingsPage />) },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

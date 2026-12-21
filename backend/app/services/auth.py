@@ -38,7 +38,11 @@ class AuthService:
     # -- JWT -----------------------------------------------------------------
 
     @staticmethod
-    def create_token(username: str, expire_minutes: int | None = None) -> str:
+    def create_token(
+        username: str,
+        expire_minutes: int | None = None,
+        extra_claims: dict[str, Any] | None = None,
+    ) -> str:
         """Generate a signed JWT containing a ``sub`` claim."""
         minutes = expire_minutes if expire_minutes is not None else settings.jwt_expire_minutes
         expire = datetime.now(timezone.utc) + timedelta(minutes=minutes)
@@ -46,6 +50,8 @@ class AuthService:
             "sub": username,
             "exp": expire,
         }
+        if extra_claims:
+            payload.update(extra_claims)
         return jwt.encode(payload, settings.secret_key, algorithm="HS256")
 
     @staticmethod

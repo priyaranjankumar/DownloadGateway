@@ -9,7 +9,9 @@ import structlog
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
+from app.database import fetch_one
 from app.services.auth import AuthService
+from app.services.log_streamer import LogStreamer
 
 log = structlog.get_logger(__name__)
 router = APIRouter(tags=["websocket"])
@@ -59,21 +61,31 @@ class ConnectionManager:
 # Global manager instance
 manager = ConnectionManager()
 
+async def _authenticate_ws_token(token: str) -> str | None:
+    try:
+        payload = AuthService.decode_token(token)
+        username = payload.get("sub")
+        if not username:
+            return None
+        jti = payload.get("jti")
+        if jti:
+            row = await fetch_one("SELECT revoked_at FROM api_tokens WHERE jti = ?", (jti,))
+            if row is None or row["revoked_at"] is not None:
+                return None
+        return username
+    except Exception as e:
+        log.warn("ws_auth_failed", error=str(e))
+        return None
+
+
 @router.websocket("/ws")
 async def websocket_endpoint(
     websocket: WebSocket,
     token: str = Query(..., description="JWT access token"),
 ):
     """Secure WebSocket endpoint. Authenticates token before accepting."""
-    # 1. Authenticate before accepting the connection
-    try:
-        payload = AuthService.decode_token(token)
-        username = payload.get("sub")
-        if not username:
-            await websocket.close(code=4001, reason="Unauthorized: Missing subject")
-            return
-    except Exception as e:
-        log.warn("ws_auth_failed", error=str(e))
+    username = await _authenticate_ws_token(token)
+    if not username:
         await websocket.close(code=4001, reason="Unauthorized: Invalid token")
         return
 
@@ -92,3 +104,40 @@ async def websocket_endpoint(
         log.error("ws_error", error=str(e), exc_info=True)
     finally:
         manager.disconnect(websocket)
+
+
+@router.websocket("/ws/logs/{source}")
+async def websocket_logs_endpoint(
+    websocket: WebSocket,
+    source: str,
+    token: str = Query(..., description="JWT access token"),
+):
+    """Stream real-time log lines for *source* over WebSocket."""
+    username = await _authenticate_ws_token(token)
+    if not username:
+        await websocket.close(code=4001, reason="Unauthorized: Invalid token")
+        return
+
+    streamer = LogStreamer()
+    await websocket.accept()
+
+    async def send_line(src: str, line: str) -> None:
+        await websocket.send_json({"source": src, "line": line})
+
+    try:
+        task = streamer.follow_log(source, send_line)
+    except ValueError as exc:
+        await websocket.close(code=4004, reason=str(exc))
+        return
+
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        task.cancel()
+        try:
+            await task
+        except (asyncio.CancelledError, Exception):
+            pass

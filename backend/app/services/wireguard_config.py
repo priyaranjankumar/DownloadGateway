@@ -53,7 +53,16 @@ def _validate_value(key: str, value: str) -> None:
         _number(value, 576 if key == "MTU" else 0)
 
 
-def parse_profile(content: bytes) -> bytes:
+def _looks_like_placeholder(value: str) -> bool:
+    low = value.lower()
+    return (
+        not value
+        or ("<" in value and ">" in value)
+        or any(tok in low for tok in ("insert", "your_private", "private_key", "replace"))
+    )
+
+
+def parse_profile(content: bytes, fallback_private_key: str | None = None) -> bytes:
     """Return a canonical single-peer config without comments or unknown directives."""
     if len(content) > MAX_CONFIG_SIZE:
         raise ValueError("Each config must be at most 10 KiB")
@@ -80,9 +89,15 @@ def parse_profile(content: bytes) -> bytes:
             raise ValueError("Unsupported WireGuard directive or section")
         if key in sections[section]:
             raise ValueError(f"Duplicate {key} field")
+        if key == "PrivateKey" and fallback_private_key and _looks_like_placeholder(value):
+            value = fallback_private_key.strip()
         try:
             _validate_value(key, value)
         except ValueError:
+            if key == "PrivateKey" and _looks_like_placeholder(value):
+                raise ValueError(
+                    "PrivateKey contains a placeholder — replace it with your WireGuard private key or save a default key in VPN Manager"
+                ) from None
             raise ValueError(f"Invalid {key} field") from None
         sections[section][key] = value
 

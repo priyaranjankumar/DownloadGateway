@@ -77,22 +77,60 @@ class KillSwitchService:
             await self.disable()
             raise
 
-        log.info("killswitch_enabled", lan=lan_subnet, interface=wg_interface)
+        # Install IPv6 kill-switch chains (best effort if IPv6 netfilter is unavailable)
+        try:
+            for chain in _CHAINS.values():
+                await run_command("ip6tables", "-N", chain, sudo=True)
+            v6_rules: list[tuple[str, ...]] = [
+                ("-A", _CHAINS["INPUT"], "-i", "lo", "-j", "ACCEPT"),
+                ("-A", _CHAINS["OUTPUT"], "-o", "lo", "-j", "ACCEPT"),
+                (
+                    "-A", _CHAINS["INPUT"], "-m", "conntrack",
+                    "--ctstate", "ESTABLISHED,RELATED", "-j", "ACCEPT",
+                ),
+                (
+                    "-A", _CHAINS["OUTPUT"], "-m", "conntrack",
+                    "--ctstate", "ESTABLISHED,RELATED", "-j", "ACCEPT",
+                ),
+                ("-A", _CHAINS["INPUT"], "-i", wg_interface, "-j", "ACCEPT"),
+                ("-A", _CHAINS["OUTPUT"], "-o", wg_interface, "-j", "ACCEPT"),
+                ("-A", _CHAINS["INPUT"], "-j", "DROP"),
+                ("-A", _CHAINS["FORWARD"], "-j", "DROP"),
+                ("-A", _CHAINS["OUTPUT"], "-j", "DROP"),
+            ]
+            for rule_args in v6_rules:
+                await run_command(
+                    "ip6tables", *rule_args, "-m", "comment", "--comment", _MARKER, sudo=True
+                )
+            for parent, chain in _CHAINS.items():
+                await run_command(
+                    "ip6tables", "-I", parent, "1", "-j", chain,
+                    "-m", "comment", "--comment", _MARKER,
+                    sudo=True,
+                )
+        except Exception as exc:
+            log.warning("killswitch_ip6tables_skipped", error=str(exc))
+            await self._disable_binary("ip6tables")
 
-    async def disable(self) -> None:
-        """Remove only kill-switch jumps and chains, leaving other rules intact."""
+        log.info("killswitch_enabled", lan=lan_subnet, interface=wg_interface, port=wg_port)
+
+    async def _disable_binary(self, binary: str) -> None:
         for parent, chain in _CHAINS.items():
-            # Remove duplicate jumps if present (capped to avoid infinite loops).
             for _ in range(16):
                 res = await run_command(
-                    "iptables", "-D", parent, "-j", chain,
+                    binary, "-D", parent, "-j", chain,
                     "-m", "comment", "--comment", _MARKER,
                     sudo=True, check=False,
                 )
                 if res.returncode != 0:
                     break
-            await run_command("iptables", "-F", chain, sudo=True, check=False)
-            await run_command("iptables", "-X", chain, sudo=True, check=False)
+            await run_command(binary, "-F", chain, sudo=True, check=False)
+            await run_command(binary, "-X", chain, sudo=True, check=False)
+
+    async def disable(self) -> None:
+        """Remove only kill-switch jumps and chains (IPv4 and IPv6)."""
+        for binary in ("iptables", "ip6tables"):
+            await self._disable_binary(binary)
         log.info("killswitch_disabled")
 
     async def is_enabled(self) -> bool:

@@ -32,6 +32,8 @@ interface DownloadRowProps {
   moveUpTarget?: number
   moveDownTarget?: number
   hasFreeSlot?: boolean
+  onInspect?: (download: DownloadInfo) => void
+  onRequestDelete?: (download: DownloadInfo) => void
 }
 
 export default function DownloadRow({
@@ -40,6 +42,8 @@ export default function DownloadRow({
   moveUpTarget,
   moveDownTarget,
   hasFreeSlot,
+  onInspect,
+  onRequestDelete,
 }: DownloadRowProps) {
   const pauseMutation = usePauseDownload()
   const resumeMutation = useResumeDownload()
@@ -77,13 +81,15 @@ export default function DownloadRow({
   }
 
   const handleDelete = () => {
-    if (confirm(`Are you sure you want to remove and delete "${download.name}"?`)) {
-      toast.promise(removeMutation.mutateAsync(download.gid), {
-        loading: 'Deleting task...',
-        success: 'Task removed',
-        error: 'Failed to delete task',
-      })
+    if (onRequestDelete) {
+      onRequestDelete(download)
+      return
     }
+    toast.promise(removeMutation.mutateAsync(download.gid), {
+      loading: 'Deleting task...',
+      success: 'Task removed',
+      error: 'Failed to delete task',
+    })
   }
 
   const handleMoveUp = () => {
@@ -159,9 +165,14 @@ export default function DownloadRow({
             <IconComponent className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <span className="font-semibold block truncate" title={download.name || ''}>
+            <button
+              type="button"
+              onClick={() => onInspect?.(download)}
+              className="font-semibold block truncate text-left hover:text-indigo-300 transition-colors cursor-pointer max-w-[220px]"
+              title={download.name || 'Inspect download'}
+            >
               {download.name || 'Unnamed download'}
-            </span>
+            </button>
             <span className="text-[10px] text-slate-500 font-mono block mt-0.5 truncate max-w-[220px]">
               GID: {download.gid}
             </span>

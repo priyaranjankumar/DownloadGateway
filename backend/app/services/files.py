@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import shutil
+import tarfile
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -139,6 +141,104 @@ class FileService:
         target.mkdir(parents=True, exist_ok=True)
         log.info("dir_created", root=str(base_root), path=rel_path)
         return self._file_entry(target, base_root)
+
+    def resolve_file(self, rel_path: str, root: str | None = None) -> tuple[Path, Path]:
+        """Resolve an existing regular file strictly inside *root*."""
+        base_root = self._resolve_root(root)
+        target = self._resolve_path(rel_path, base_root)
+        if not target.is_file():
+            raise FileNotFoundError(f"File not found: {rel_path}")
+        return target, base_root
+
+    def extract_archive(
+        self,
+        rel_path: str,
+        root: str | None = None,
+        delete_after: bool = False,
+    ) -> FileEntry:
+        """Safely extract a .zip or .tar* archive inside the sandbox (zip-slip safe)."""
+        archive_path, base_root = self.resolve_file(rel_path, root)
+        lower = archive_path.name.lower()
+        if lower.endswith(".zip"):
+            folder_name = archive_path.stem
+        elif lower.endswith((".tar.gz", ".tar.bz2", ".tar.xz")):
+            folder_name = archive_path.name.rsplit(".tar.", 1)[0]
+        elif lower.endswith((".tgz", ".tar")):
+            folder_name = archive_path.stem
+        else:
+            raise ValueError("Unsupported archive format (supported: .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz)")
+
+        dest_dir = (archive_path.parent / folder_name).resolve()
+        self._assert_inside_sandbox(dest_dir, base_root)
+        dest_dir.mkdir(parents=True, exist_ok=True)
+
+        if lower.endswith(".zip"):
+            with zipfile.ZipFile(archive_path, "r") as zf:
+                for info in zf.infolist():
+                    member_dest = (dest_dir / info.filename).resolve()
+                    self._assert_inside_sandbox(member_dest, dest_dir)
+                zf.extractall(dest_dir)
+        else:
+            with tarfile.open(archive_path, "r:*") as tf:
+                members = tf.getmembers()
+                for member in members:
+                    if member.issym() or member.islnk() or member.isdev():
+                        raise PermissionError(f"Unsupported archive entry: {member.name}")
+                    member_dest = (dest_dir / member.name).resolve()
+                    self._assert_inside_sandbox(member_dest, dest_dir)
+                tf.extractall(dest_dir, members=members)
+
+        if delete_after:
+            archive_path.unlink(missing_ok=True)
+        log.info("archive_extracted", root=str(base_root), src=rel_path, dst=str(dest_dir.relative_to(base_root)))
+        return self._file_entry(dest_dir, base_root)
+
+    def get_sizes(
+        self, rel_path: str = "", root: str | None = None, limit: int = 20
+    ) -> list[dict[str, object]]:
+        """Return top immediate entries under *rel_path* sorted by total byte size."""
+        base_root = self._resolve_root(root)
+        target = self._resolve_path(rel_path, base_root)
+        if not target.is_dir():
+            raise FileNotFoundError(f"Not a directory: {rel_path}")
+
+        max_visited = 25_000
+        visited = 0
+        items: list[dict[str, object]] = []
+        for child in target.iterdir():
+            is_dir = child.is_dir()
+            size = 0
+            try:
+                if is_dir:
+                    for dirpath, _, filenames in os.walk(child):
+                        for fn in filenames:
+                            visited += 1
+                            if visited > max_visited:
+                                break
+                            fp = Path(dirpath) / fn
+                            try:
+                                if not fp.is_symlink():
+                                    size += fp.stat().st_size
+                            except OSError:
+                                continue
+                        if visited > max_visited:
+                            break
+                elif not child.is_symlink():
+                    size = child.stat().st_size
+            except OSError:
+                continue
+            items.append(
+                {
+                    "name": child.name,
+                    "path": str(child.relative_to(base_root)),
+                    "is_dir": is_dir,
+                    "size": size,
+                }
+            )
+            if visited > max_visited:
+                break
+        items.sort(key=lambda e: int(e["size"]), reverse=True)
+        return items[:limit]
 
     # -- helpers -------------------------------------------------------------
 

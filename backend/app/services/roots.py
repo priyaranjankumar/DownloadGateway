@@ -3,12 +3,29 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shutil
 from typing import Any
 
 from app.config import settings
 
 MIN_CONCURRENT_DOWNLOADS = 1
 MAX_CONCURRENT_DOWNLOADS = 20
+
+
+def check_disk_space(target_dir: str | None, min_free_gb: int) -> tuple[bool, float]:
+    """Return ``(has_enough_space, free_gb)`` for *target_dir* (or primary root)."""
+    if min_free_gb <= 0:
+        return True, -1.0
+    check_path = target_dir or settings.download_dir
+    try:
+        resolved = Path(check_path).resolve()
+        while not resolved.exists() and resolved != resolved.parent:
+            resolved = resolved.parent
+        usage = shutil.disk_usage(str(resolved))
+        free_gb = usage.free / (1024**3)
+        return free_gb >= min_free_gb, round(free_gb, 2)
+    except OSError:
+        return True, -1.0
 
 
 def allowed_download_roots() -> list[Path]:

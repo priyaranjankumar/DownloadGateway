@@ -8,9 +8,17 @@ interface DownloadTableProps {
   downloads: DownloadInfo[]
   queueItems: DownloadInfo[]
   hasFreeSlot?: boolean
+  onInspect?: (download: DownloadInfo) => void
+  onRequestDelete?: (download: DownloadInfo) => void
 }
 
-export default function DownloadTable({ downloads, queueItems, hasFreeSlot }: DownloadTableProps) {
+export default function DownloadTable({
+  downloads,
+  queueItems,
+  hasFreeSlot,
+  onInspect,
+  onRequestDelete,
+}: DownloadTableProps) {
   if (downloads.length === 0) {
     return (
       <Card className="glass border-[#222533] py-12">
@@ -69,6 +77,8 @@ export default function DownloadTable({ downloads, queueItems, hasFreeSlot }: Do
                   moveUpTarget={moveUpTarget}
                   moveDownTarget={moveDownTarget}
                   hasFreeSlot={hasFreeSlot}
+                  onInspect={onInspect}
+                  onRequestDelete={onRequestDelete}
                 />
               )
             })}

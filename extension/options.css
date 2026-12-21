@@ -62,20 +62,33 @@ label {
   color: var(--text-muted);
 }
 
-input[type="text"], input[type="password"] {
+input[type="text"], input[type="password"], textarea {
   background-color: var(--bg-main);
   border: 1px solid var(--border);
   color: var(--text-main);
   border-radius: 6px;
   padding: 10px 12px;
   font-size: 14px;
+  font-family: inherit;
   width: 100%;
   box-sizing: border-box;
 }
 
-input:focus {
+textarea {
+  resize: vertical;
+}
+
+input:focus, textarea:focus {
   outline: none;
   border-color: var(--accent);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .password-wrapper {

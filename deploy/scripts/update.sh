@@ -45,7 +45,7 @@ fi
 header "Pulling latest changes"
 cd "$SOURCE_DIR"
 BEFORE=$(git rev-parse --short HEAD)
-git pull
+git pull --ff-only
 AFTER=$(git rev-parse --short HEAD)
 if [[ "$BEFORE" == "$AFTER" ]]; then
     ok "Already up to date ($AFTER)"
@@ -53,17 +53,24 @@ else
     ok "Updated $BEFORE → $AFTER"
 fi
 
-# --- Step 2: Stop backend ---
-header "Stopping backend service"
-systemctl stop download-gateway-backend.service
-ok "Backend stopped"
+# --- Step 2: Build frontend BEFORE stopping running services ---
+header "Building frontend"
+cd "$SOURCE_DIR/frontend"
+npm install --silent
+npm run build --silent 2>&1
 
-# --- Step 3: Update backend code ---
-header "Updating backend"
+rm -rf "$INSTALL_DIR/frontend.new"
+mkdir -p "$INSTALL_DIR/frontend.new"
+cp -r dist/* "$INSTALL_DIR/frontend.new/"
+chown -R gateway:gateway "$INSTALL_DIR/frontend.new"
+ok "Frontend built and staged"
+
+# --- Step 3: Stage & install backend dependencies while old service stays up ---
+header "Preparing backend"
 mkdir -p "$INSTALL_DIR/backend"
 rm -rf "$INSTALL_DIR/backend/backend"
 
-# Preserve .venv — only copy source code
+# Preserve .venv, data, .env — sync source code
 rsync -a --delete --exclude='.venv' --exclude='data' --exclude='__pycache__' --exclude='.env' \
     "$SOURCE_DIR/backend/" "$INSTALL_DIR/backend/"
 
@@ -73,20 +80,20 @@ pip install -q -r requirements.txt
 deactivate
 
 chown -R gateway:gateway "$INSTALL_DIR/backend"
-chmod -R 750 "$INSTALL_DIR/backend"
+find "$INSTALL_DIR/backend" -path "$INSTALL_DIR/backend/.venv" -prune -o -type d -exec chmod 750 {} +
+find "$INSTALL_DIR/backend" -path "$INSTALL_DIR/backend/.venv" -prune -o -type f -exec chmod 640 {} +
 ok "Backend updated"
 
-# --- Step 4: Build frontend ---
-header "Building frontend"
-cd "$SOURCE_DIR/frontend"
-npm install --silent
-npm run build --silent 2>&1
-
-rm -rf "$INSTALL_DIR/frontend"
-mkdir -p "$INSTALL_DIR/frontend"
-cp -r dist/* "$INSTALL_DIR/frontend/"
-chown -R gateway:gateway "$INSTALL_DIR/frontend"
-ok "Frontend built and deployed"
+# --- Step 4: Swap frontend atomically & stop backend briefly ---
+header "Stopping backend & swapping frontend"
+systemctl stop download-gateway-backend.service
+rm -rf "$INSTALL_DIR/frontend.old"
+if [[ -d "$INSTALL_DIR/frontend" ]]; then
+    mv "$INSTALL_DIR/frontend" "$INSTALL_DIR/frontend.old"
+fi
+mv "$INSTALL_DIR/frontend.new" "$INSTALL_DIR/frontend"
+rm -rf "$INSTALL_DIR/frontend.old"
+ok "Frontend swapped atomically"
 
 # --- Step 5: Update systemd service files ---
 header "Updating systemd services"
@@ -102,8 +109,8 @@ fi
 
 for script in killswitch-enable.sh killswitch-disable.sh; do
     if [[ -f "$SOURCE_DIR/deploy/scripts/$script" ]]; then
-        chmod +x "$SOURCE_DIR/deploy/scripts/$script"
-        cp "$SOURCE_DIR/deploy/scripts/$script" "$INSTALL_DIR/"
+        cp "$SOURCE_DIR/deploy/scripts/$script" "$INSTALL_DIR/$script"
+        chmod +x "$INSTALL_DIR/$script"
     fi
 done
 

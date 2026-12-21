@@ -123,13 +123,10 @@ cp "$DEPLOY_DIR/systemd/download-gateway-backend.service" /etc/systemd/system/
 cp "$DEPLOY_DIR/systemd/aria2.service" /etc/systemd/system/
 cp "$DEPLOY_DIR/systemd/vpn-killswitch.service" /etc/systemd/system/
 
-# Make kill switch scripts executable
-chmod +x "$DEPLOY_DIR/scripts/killswitch-enable.sh"
-chmod +x "$DEPLOY_DIR/scripts/killswitch-disable.sh"
-
-# Copy scripts to install dir
+# Copy scripts to install dir and mark the deployed copies executable
 cp "$DEPLOY_DIR/scripts/killswitch-enable.sh" "$INSTALL_DIR/"
 cp "$DEPLOY_DIR/scripts/killswitch-disable.sh" "$INSTALL_DIR/"
+chmod +x "$INSTALL_DIR/killswitch-enable.sh" "$INSTALL_DIR/killswitch-disable.sh"
 
 # Update kill switch service paths
 sed -i "s|/opt/download-gateway/deploy/scripts|$INSTALL_DIR|g" \
