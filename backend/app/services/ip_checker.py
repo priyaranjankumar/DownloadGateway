@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
+import socket
 from typing import Any, Callable, Coroutine
 
 import aiohttp
@@ -56,12 +56,15 @@ class IPCheckerService:
         """Reuse a single session with DNS caching."""
         if self._session is None or self._session.closed:
             self._session = aiohttp.ClientSession(
-                connector=aiohttp.TCPConnector(ttl_dns_cache=300)
+                connector=aiohttp.TCPConnector(
+                    ttl_dns_cache=300,
+                    family=socket.AF_INET,
+                )
             )
         return self._session
 
     async def _fetch_ip(self) -> IPInfo | None:
-        """Single HTTPS call to ipwho.is (returns IP + geo without leaking over HTTP)."""
+        """Single IPv4 HTTPS call to ipwho.is (returns exit IP + geo via tunnel)."""
         try:
             session = await self._get_session()
             async with session.get(
@@ -69,9 +72,14 @@ class IPCheckerService:
                 timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:
                 if resp.status != 200:
+                    log.warning("ip_fetch_http_error", status=resp.status)
                     return None
                 geo = await resp.json(content_type=None)
                 if not geo.get("success", False) or not geo.get("ip"):
+                    log.warning(
+                        "ip_fetch_invalid_response",
+                        message=geo.get("message"),
+                    )
                     return None
                 conn = geo.get("connection") or {}
                 asn_val = conn.get("asn")
@@ -82,8 +90,8 @@ class IPCheckerService:
                     asn=f"AS{asn_val}" if asn_val else None,
                     provider=conn.get("isp") or conn.get("org"),
                 )
-        except Exception:
-            log.debug("ip_fetch_error", exc_info=True)
+        except Exception as exc:
+            log.warning("ip_fetch_error", error=str(exc))
             return None
 
     async def _notify(self, info: IPInfo) -> None:

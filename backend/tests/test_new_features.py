@@ -444,3 +444,59 @@ class NewFeaturesTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(("iptables", "-A", "DG_KILLSWITCH_OUT", "-p", "udp", "--dport", "51821", "-j", "ACCEPT", "-m", "comment", "--comment", "DG_KILLSWITCH"), calls)
         # Ensure partial ip6tables chains were cleaned up after failure
         self.assertIn(("ip6tables", "-X", "DG_KILLSWITCH_OUT"), calls)
+
+    # -- WebSocket live log tailing calls LogStreamer.tail_log --------------
+    def test_ws_logs_uses_tail_log(self):
+        import asyncio
+        _, token = asyncio.run(self._seed_user_and_token())
+        self.app.include_router(ws_router.router)
+
+        async def fake_tail(source, callback):
+            await callback(source, "hello log line")
+            return asyncio.create_task(asyncio.sleep(10))
+
+        mock_streamer = MagicMock()
+        mock_streamer.tail_log = AsyncMock(side_effect=fake_tail)
+        with patch.object(ws_router, "LogStreamer", return_value=mock_streamer):
+            with self.client.websocket_connect(f"/ws/logs/backend?token={token}") as ws:
+                msg = ws.receive_json()
+                self.assertEqual(msg, {"source": "backend", "line": "hello log line"})
+        mock_streamer.tail_log.assert_awaited_once()
+
+    # -- Logging token redaction & polling filter ---------------------------
+    def test_logging_redacts_tokens_and_filters_poll_noise(self):
+        import logging
+        from app.utils.logging import QuietPollingFilter, redact_query_tokens
+
+        ev = redact_query_tokens(
+            None,
+            "info",
+            {"event": '10.0.0.1:1234 - "WebSocket /ws?token=supersecret.jwt.here" [accepted]'},
+        )
+        self.assertNotIn("supersecret", ev["event"])
+        self.assertIn("token=[REDACTED]", ev["event"])
+
+        filt = QuietPollingFilter()
+        noisy = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '10.0.0.1 - "GET /api/vpn HTTP/1.1" 200', (), None)
+        err = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '10.0.0.1 - "GET /api/vpn HTTP/1.1" 500', (), None)
+        mut = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '10.0.0.1 - "POST /api/vpn/connect HTTP/1.1" 200', (), None)
+        self.assertFalse(filt.filter(noisy))
+        self.assertTrue(filt.filter(err))
+        self.assertTrue(filt.filter(mut))
+
+    # -- IPChecker forces IPv4 and warns on failure -------------------------
+    async def test_ip_checker_uses_ipv4_and_warns_on_error(self):
+        import socket
+        from app.services.ip_checker import IPCheckerService
+
+        checker = IPCheckerService()
+        self.addCleanup(checker.close)
+        session = await checker._get_session()
+        self.assertEqual(session.connector._family, socket.AF_INET)
+
+        with patch.object(session, "get", side_effect=RuntimeError("boom")), \
+             patch("app.services.ip_checker.log.warning") as mock_warn:
+            res = await checker._fetch_ip()
+            self.assertIsNone(res)
+            mock_warn.assert_called_once()
+

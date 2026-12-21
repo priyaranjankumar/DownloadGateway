@@ -125,7 +125,7 @@ async def websocket_logs_endpoint(
         await websocket.send_json({"source": src, "line": line})
 
     try:
-        task = streamer.follow_log(source, send_line)
+        task = await streamer.tail_log(source, send_line)
     except ValueError as exc:
         await websocket.close(code=4004, reason=str(exc))
         return

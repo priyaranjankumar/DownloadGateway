@@ -294,7 +294,7 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def log_api_request(request, call_next):
         if request.url.path.startswith("/api"):
-            log.info(
+            log.debug(
                 "incoming_api_request",
                 method=request.method,
                 path=request.url.path,

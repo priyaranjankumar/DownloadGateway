@@ -3,11 +3,38 @@
 from __future__ import annotations
 
 import logging
+import re
 import sys
 
 import structlog
 
 from app.config import settings
+
+_TOKEN_QUERY_RE = re.compile(r"([?&](?:token|access_token)=)[^&\s\"']+", re.IGNORECASE)
+_NOISY_POLL_RE = re.compile(
+    r'"GET /api/(?:downloads/stats|system|vpn|vpn/killswitch|health)(?:\?[^"]*)? HTTP/[^"]+"\s+200\b'
+)
+
+
+def redact_query_tokens(
+    _logger: object, _method_name: str, event_dict: structlog.types.EventDict
+) -> structlog.types.EventDict:
+    """Mask bearer/JWT query parameters (e.g. WebSocket ``?token=...``) in logs."""
+    event = event_dict.get("event")
+    if isinstance(event, str):
+        event_dict["event"] = _TOKEN_QUERY_RE.sub(r"\1[REDACTED]", event)
+    return event_dict
+
+
+class QuietPollingFilter(logging.Filter):
+    """Drop repetitive HTTP 200 access logs from high-frequency dashboard polling."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            msg = record.getMessage()
+        except Exception:
+            return True
+        return not _NOISY_POLL_RE.search(msg)
 
 
 def setup_logging() -> None:
@@ -23,6 +50,7 @@ def setup_logging() -> None:
         structlog.processors.TimeStamper(fmt="iso"),
         structlog.processors.StackInfoRenderer(),
         structlog.processors.UnicodeDecoder(),
+        redact_query_tokens,
     ]
 
     if settings.debug:
@@ -60,4 +88,7 @@ def setup_logging() -> None:
     for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
         uv_logger = logging.getLogger(name)
         uv_logger.handlers.clear()
+        uv_logger.filters.clear()
+        if name == "uvicorn.access" and not settings.debug:
+            uv_logger.addFilter(QuietPollingFilter())
         uv_logger.propagate = True

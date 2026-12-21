@@ -169,7 +169,18 @@ export default function ServerList() {
           <span>WireGuard .conf files · Up to 32 profiles, 10 KiB each</span>
           <button
             type="button"
-            onClick={() => keypairMutation.mutate()}
+            onClick={async () => {
+              if (keypairStatus?.has_saved_key) {
+                const ok = await confirmAction({
+                  title: 'Rotate default WireGuard keypair?',
+                  description:
+                    'This overwrites the saved default private key used for future template .conf uploads. Existing uploaded profiles are unchanged, and you will need to register the new public key with your VPN provider.',
+                  confirmLabel: 'Rotate keypair',
+                })
+                if (!ok) return
+              }
+              keypairMutation.mutate()
+            }}
             disabled={keypairMutation.isPending}
             className="inline-flex items-center gap-1 text-[11px] text-indigo-300 hover:text-white cursor-pointer"
           >
