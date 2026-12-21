@@ -29,6 +29,9 @@ export interface AppSettings {
   webhook_token?: string | null
   webhook_token_set?: boolean | null
   jellyfin_webhook_url?: string | null
+  media_server_type?: string | null
+  media_server_token?: string | null
+  media_server_token_set?: boolean | null
   auto_extract_archives?: boolean | null
   delete_archive_after_extract?: boolean | null
   accent_color?: string | null

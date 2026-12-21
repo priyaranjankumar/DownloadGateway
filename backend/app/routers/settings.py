@@ -56,6 +56,8 @@ async def get_settings(
             "aria2_rpc_secret_set",
             "webhook_token",
             "webhook_token_set",
+            "media_server_token",
+            "media_server_token_set",
         ):
             continue
         val = settings_dict.get(field_name)
@@ -83,6 +85,10 @@ async def get_settings(
     parsed_settings["webhook_token"] = None
     parsed_settings["webhook_token_set"] = bool(
         (settings_dict.get("webhook_token") or "").strip()
+    )
+    parsed_settings["media_server_token"] = None
+    parsed_settings["media_server_token_set"] = bool(
+        (settings_dict.get("media_server_token") or "").strip()
     )
 
     needs_aria2_fallback = any(
@@ -133,11 +139,17 @@ async def update_settings(
     update_data = req.model_dump(exclude_unset=True)
     update_data.pop("aria2_rpc_secret_set", None)
     update_data.pop("webhook_token_set", None)
+    update_data.pop("media_server_token_set", None)
 
     if "webhook_token" in update_data:
         raw_wh_token = update_data.pop("webhook_token")
         if isinstance(raw_wh_token, str) and raw_wh_token.strip():
             update_data["webhook_token"] = raw_wh_token.strip()
+
+    if "media_server_token" in update_data:
+        raw_ms_token = update_data.pop("media_server_token")
+        if isinstance(raw_ms_token, str) and raw_ms_token.strip():
+            update_data["media_server_token"] = raw_ms_token.strip()
 
     # Blank/whitespace/null secret means "keep existing secret".
     new_secret: str | None = None

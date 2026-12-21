@@ -89,26 +89,76 @@ async def send_webhook_notification(
         return False
 
 
-async def trigger_media_refresh(webhook_url: str | None = None) -> bool:
-    """Ping a configured Jellyfin/Plex/Emby library refresh webhook URL."""
+def _resolve_media_server_type(url: str, configured_type: str | None) -> str:
+    """Resolve media refresh target to ``'plex'`` or ``'jellyfin'``."""
+    kind = (configured_type or "").strip().lower()
+    if kind in ("plex", "jellyfin"):
+        return kind
+    parsed = urlparse(url)
+    path_lower = parsed.path.lower()
+    query_lower = parsed.query.lower()
+    if (
+        parsed.port == 32400
+        or "/library/sections" in path_lower
+        or "x-plex-token=" in query_lower
+    ):
+        return "plex"
+    return "jellyfin"
+
+
+async def trigger_media_refresh(
+    webhook_url: str | None = None,
+    *,
+    server_type: str | None = None,
+    token: str | None = None,
+) -> bool:
+    """Trigger a Jellyfin (POST) or Plex (GET) library refresh."""
     url = (webhook_url or "").strip()
-    if not url:
+    effective_type = (server_type or "").strip()
+    effective_token = (token or "").strip()
+    if not url or not effective_type or not effective_token:
         rows = await fetch_all(
-            "SELECT value FROM settings WHERE key = 'jellyfin_webhook_url'"
+            "SELECT key, value FROM settings "
+            "WHERE key IN ('jellyfin_webhook_url', 'media_server_type', 'media_server_token')"
         )
-        url = (rows[0]["value"] if rows else "").strip()
+        cfg = {r["key"]: (r["value"] or "").strip() for r in rows}
+        if not url:
+            url = cfg.get("jellyfin_webhook_url", "")
+        if not effective_type:
+            effective_type = cfg.get("media_server_type", "")
+        if not effective_token:
+            effective_token = cfg.get("media_server_token", "")
     if not url:
         return False
     try:
         safe_url = _validate_webhook_url(url)
     except ValueError:
         return False
+
+    resolved_type = _resolve_media_server_type(safe_url, effective_type)
+    headers: dict[str, str] = {}
+    if effective_token:
+        if resolved_type == "plex":
+            if "x-plex-token=" not in urlparse(safe_url).query.lower():
+                headers["X-Plex-Token"] = effective_token
+        else:
+            headers["X-Emby-Token"] = effective_token
+
+    method = "GET" if resolved_type == "plex" else "POST"
     try:
         async with aiohttp.ClientSession() as session:
-            async with session.post(
-                safe_url, timeout=aiohttp.ClientTimeout(total=10)
+            async with session.request(
+                method,
+                safe_url,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:
                 return 200 <= resp.status < 300
     except Exception as exc:
-        log.warning("media_refresh_webhook_failed", error=str(exc))
+        log.warning(
+            "media_refresh_webhook_failed",
+            server_type=resolved_type,
+            method=method,
+            error=type(exc).__name__,
+        )
         return False

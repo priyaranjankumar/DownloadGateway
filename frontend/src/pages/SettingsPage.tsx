@@ -168,11 +168,15 @@ export default function SettingsPage() {
     webhook_token: '',
     webhook_token_set: false,
     jellyfin_webhook_url: '',
+    media_server_type: 'auto',
+    media_server_token: '',
+    media_server_token_set: false,
     auto_extract_archives: false,
     delete_archive_after_extract: false,
   })
   const [rpcSecretInput, setRpcSecretInput] = useState('')
   const [webhookTokenInput, setWebhookTokenInput] = useState('')
+  const [mediaServerTokenInput, setMediaServerTokenInput] = useState('')
   const [isTestingWebhook, setIsTestingWebhook] = useState(false)
   const [maxConcurrentInput, setMaxConcurrentInput] = useState('5')
   const [osPrefersDark, setOsPrefersDark] = useState(() =>
@@ -246,6 +250,7 @@ export default function SettingsPage() {
     const payload: AppSettings = { ...settings }
     delete payload.aria2_rpc_secret_set
     delete payload.webhook_token_set
+    delete payload.media_server_token_set
     if (rpcSecretInput.trim() !== '') {
       payload.aria2_rpc_secret = rpcSecretInput.trim()
     } else {
@@ -255,6 +260,11 @@ export default function SettingsPage() {
       payload.webhook_token = webhookTokenInput.trim()
     } else {
       delete payload.webhook_token
+    }
+    if (mediaServerTokenInput.trim() !== '') {
+      payload.media_server_token = mediaServerTokenInput.trim()
+    } else {
+      delete payload.media_server_token
     }
     if (maxConcurrentInput.trim() === '') {
       if (settings.max_concurrent_downloads != null) {
@@ -284,6 +294,7 @@ export default function SettingsPage() {
       setSettings((prev) => ({ ...prev, ...data }))
       setRpcSecretInput('')
       setWebhookTokenInput('')
+      setMediaServerTokenInput('')
       setMaxConcurrentInput(
         data.max_concurrent_downloads != null ? String(data.max_concurrent_downloads) : ''
       )
@@ -706,16 +717,60 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-jellyfin-url" className="text-sm font-medium text-foreground block">
-                        Jellyfin / Media Refresh URL
+                      <label htmlFor="settings-media-server-type" className="text-sm font-medium text-foreground block">
+                        Media Server Refresh
+                      </label>
+                      <select
+                        id="settings-media-server-type"
+                        value={settings.media_server_type || 'auto'}
+                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                          setSettings({ ...settings, media_server_type: e.target.value })
+                        }
+                        className="w-full h-10 px-3 bg-muted border border-border text-foreground rounded-xl focus:ring-1 focus:ring-primary focus:outline-none"
+                      >
+                        <option value="auto">Auto-detect (Plex / Jellyfin)</option>
+                        <option value="plex">Plex (GET)</option>
+                        <option value="jellyfin">Jellyfin (POST)</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="settings-media-server-url" className="text-sm font-medium text-foreground block">
+                        Library Refresh URL
                       </label>
                       <Input
-                        id="settings-jellyfin-url"
+                        id="settings-media-server-url"
                         value={settings.jellyfin_webhook_url || ''}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, jellyfin_webhook_url: e.target.value })}
-                        placeholder="http://jellyfin.local:8096/Library/Refresh"
+                        placeholder={
+                          settings.media_server_type === 'plex'
+                            ? 'http://192.0.2.10:32400/library/sections/1/refresh'
+                            : 'http://jellyfin.local:8096/Library/Refresh'
+                        }
                         className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <label htmlFor="settings-media-server-token" className="text-sm font-medium text-foreground block">
+                        Media Server API Token (write-only)
+                      </label>
+                      <Input
+                        id="settings-media-server-token"
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder={
+                          settings.media_server_token_set
+                            ? 'Configured — leave blank to keep current'
+                            : settings.media_server_type === 'plex'
+                              ? 'X-Plex-Token header value'
+                              : 'Optional X-Plex-Token (Plex) or X-Emby-Token (Jellyfin)'
+                        }
+                        value={mediaServerTokenInput}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMediaServerTokenInput(e.target.value)}
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Sends GET with <span className="font-mono">X-Plex-Token</span> for Plex, or POST with <span className="font-mono">X-Emby-Token</span> for Jellyfin. Leave URL blank to disable.
+                      </p>
                     </div>
                     <div className="space-y-1.5">
                       <label htmlFor="settings-disk-guard" className="text-sm font-medium text-foreground block">

@@ -52,6 +52,9 @@ class AppSettings(BaseModel):
     webhook_token: str | None = None                # write-only secret
     webhook_token_set: bool | None = None           # read-only indicator
     jellyfin_webhook_url: str | None = None
+    media_server_type: str | None = None            # "auto"|"jellyfin"|"plex"
+    media_server_token: str | None = None           # write-only secret (X-Plex-Token / X-Emby-Token)
+    media_server_token_set: bool | None = None      # read-only indicator
     auto_extract_archives: bool | None = None
     delete_archive_after_extract: bool | None = None
     accent_color: str | None = None                 # "indigo"|"emerald"|"cyan"|"rose"|"amber"
@@ -90,4 +93,13 @@ class AppSettings(BaseModel):
             return value
         if value not in {"generic", "discord", "slack", "ntfy", "telegram"}:
             raise ValueError("Invalid webhook_provider")
+        return value
+
+    @field_validator("media_server_type")
+    @classmethod
+    def _validate_media_server_type(cls, value: str | None) -> str | None:
+        if value is None or value == "":
+            return value
+        if value not in {"auto", "jellyfin", "plex"}:
+            raise ValueError("media_server_type must be 'auto', 'jellyfin', or 'plex'")
         return value

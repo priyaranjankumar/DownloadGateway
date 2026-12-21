@@ -115,7 +115,11 @@ async def process_completed_download(status_data: dict[str, Any]) -> None:
         except Exception as exc:
             log.warning("download_auto_extract_failed", path=str(final_path), error=str(exc))
 
-    await trigger_media_refresh(cfg.get("jellyfin_webhook_url"))
+    await trigger_media_refresh(
+        cfg.get("jellyfin_webhook_url"),
+        server_type=cfg.get("media_server_type"),
+        token=cfg.get("media_server_token"),
+    )
 
 
 def parse_feed_items(xml_bytes: bytes) -> list[dict[str, str]]:

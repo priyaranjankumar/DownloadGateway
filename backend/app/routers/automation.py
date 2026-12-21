@@ -22,7 +22,7 @@ from app.services.system import SystemService
 
 router = APIRouter(tags=["automation"])
 
-_EXPORT_BLOCKED_KEYS = {"aria2_rpc_secret", "webhook_token", "wg_private_key"}
+_EXPORT_BLOCKED_KEYS = {"aria2_rpc_secret", "webhook_token", "media_server_token", "wg_private_key"}
 
 
 class RoutingRuleRequest(BaseModel):
