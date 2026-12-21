@@ -155,9 +155,10 @@ class NewFeaturesTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("token_hash", row)
         self.assertIsNotNone(row["last_used_at"])
 
-        # Revoke rejects both HTTP and WS
+        # Revoke deletes the row and rejects both HTTP and WS
         rev = self.client.delete(f"/api/auth/api-tokens/{tok_id}", headers=headers)
         self.assertEqual(rev.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/api-tokens", headers=headers).json(), [])
         me_revoked = self.client.get("/api/auth/me", headers={"Authorization": f"Bearer {api_tok}"})
         self.assertEqual(me_revoked.status_code, 401)
         self.assertIsNone(await ws_router._authenticate_ws_token(api_tok))

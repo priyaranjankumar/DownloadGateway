@@ -98,10 +98,8 @@ export default function DashboardPage() {
           <VPNStatusCard />
         </div>
       </div>
+      <ActiveDownloads />
       <SystemMetrics />
-      <div className="grid grid-cols-1 gap-6">
-        <ActiveDownloads />
-      </div>
     </div>
   )
 }

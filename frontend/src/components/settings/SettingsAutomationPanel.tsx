@@ -127,7 +127,7 @@ export function SettingsAutomationPanel() {
     mutationFn: async (id: number) => api.delete(`/auth/api-tokens/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['auth', 'api-tokens'] })
-      toast.success('Token revoked')
+      toast.success('Token revoked and removed')
     },
     onError: (err) => toast.error(errorDetail(err)),
   })
@@ -255,15 +255,13 @@ export function SettingsAutomationPanel() {
                 <div>
                   <span className="font-semibold text-foreground">{t.label}</span>
                   <span className="text-xs text-muted-foreground ml-2">
-                    {t.revoked_at ? 'Revoked' : `Expires ${t.expires_at ? new Date(t.expires_at).toLocaleDateString() : '—'}`}
+                    Expires {t.expires_at ? new Date(t.expires_at).toLocaleDateString() : '—'}
                     {t.last_used_at ? ` · Last used ${new Date(t.last_used_at).toLocaleDateString()}` : ''}
                   </span>
                 </div>
-                {!t.revoked_at && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => revokeToken.mutate(t.id)} className="h-9 px-3 text-sm border-rose-500/30 text-rose-400 cursor-pointer">
-                    Revoke
-                  </Button>
-                )}
+                <Button type="button" variant="outline" size="sm" onClick={() => revokeToken.mutate(t.id)} className="h-9 px-3 text-sm border-rose-500/30 text-rose-400 cursor-pointer">
+                  Revoke
+                </Button>
               </div>
             ))}
           </div>

@@ -162,10 +162,10 @@ async def generate_api_token(
 async def list_api_tokens(
     username: str = Depends(get_current_user),
 ) -> list[dict]:
-    """List issued API tokens without exposing secret values or hashes."""
+    """List active issued API tokens without exposing secret values or hashes."""
     return await fetch_all(
         "SELECT id, label, created_at, expires_at, last_used_at, revoked_at "
-        "FROM api_tokens ORDER BY id DESC"
+        "FROM api_tokens WHERE revoked_at IS NULL ORDER BY id DESC"
     )
 
 
@@ -174,12 +174,13 @@ async def revoke_api_token(
     token_id: int,
     username: str = Depends(get_current_user),
 ) -> dict[str, str]:
-    """Revoke an API token by ID."""
+    """Revoke and permanently delete an API token by ID.
+
+    Both HTTP and WebSocket auth fail closed when a JWT's ``jti`` is absent from ``api_tokens``.
+    """
     row = await fetch_one("SELECT id FROM api_tokens WHERE id = ?", (token_id,))
     if row is None:
         raise HTTPException(status_code=404, detail="Token not found")
-    now = datetime.now(timezone.utc).isoformat()
-    await execute_query(
-        "UPDATE api_tokens SET revoked_at = ? WHERE id = ?", (now, token_id)
-    )
-    return {"status": "revoked", "id": str(token_id)}
+    await execute_query("DELETE FROM api_tokens WHERE id = ?", (token_id,))
+    await execute_query("DELETE FROM api_tokens WHERE revoked_at IS NOT NULL")
+    return {"status": "deleted", "id": str(token_id)}

@@ -31,24 +31,46 @@ export default function SpeedChart() {
     refetchInterval: 5000,
   })
 
-  const dataPoints = (data?.samples ?? []).map((p) => ({
-    time: new Date(p.ts).toLocaleTimeString([], {
+  const dataPoints = (data?.samples ?? []).map((p) => {
+    const dt = new Date(p.ts)
+    const time = dt.toLocaleTimeString('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
       ...(range === '5m' ? { second: '2-digit' } : {}),
-    }),
-    download: p.download,
-    upload: p.upload,
-  }))
+      hour12: false,
+    })
+    const tooltipTime =
+      range === '24h'
+        ? dt.toLocaleString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          })
+        : dt.toLocaleTimeString('en-GB', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+          })
+    return {
+      time,
+      tooltipTime,
+      download: p.download,
+      upload: p.upload,
+    }
+  })
 
   const markers = data?.markers ?? []
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
+  const CustomTooltip = ({ active, payload }: any) => {
     if (!active || !payload?.length) return null
+    const tipLabel = payload[0]?.payload?.tooltipTime ?? ''
     return (
       <div className="px-3.5 py-2.5 rounded-xl text-sm bg-popover border border-border shadow-lg">
-        <p className="font-semibold mb-1.5 text-muted-foreground font-mono text-xs">
-          {label}
+        <p className="font-semibold mb-1.5 text-muted-foreground font-mono text-xs tabular-nums">
+          {tipLabel}
         </p>
         {payload.map((entry: any) => (
           <p key={entry.dataKey} className="font-mono font-bold tabular-nums" style={{ color: entry.stroke }}>
@@ -107,7 +129,7 @@ export default function SpeedChart() {
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={dataPoints} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <AreaChart data={dataPoints} margin={{ top: 8, right: 12, left: -8, bottom: 4 }}>
                 <defs>
                   <linearGradient id="gDownload" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--term-green)" stopOpacity={0.28} />
@@ -126,7 +148,8 @@ export default function SpeedChart() {
                   tickLine={false}
                   axisLine={false}
                   dy={8}
-                  interval="preserveStartEnd"
+                  minTickGap={36}
+                  padding={{ left: 10, right: 10 }}
                   tick={{ fill: 'var(--muted-foreground)', fontFamily: 'JetBrains Mono, monospace' }}
                 />
                 <YAxis
