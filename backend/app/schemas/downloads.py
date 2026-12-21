@@ -36,7 +36,7 @@ class AddDownloadRequest(BaseModel):
 
     uris: list[str] | None = None
     torrent: str | None = None
-    options: dict[str, str] | None = None
+    options: dict[str, str | list[str]] | None = None
 
 
 class GlobalStats(BaseModel):

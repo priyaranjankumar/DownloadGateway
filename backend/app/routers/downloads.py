@@ -270,12 +270,24 @@ async def add_download(
     """Add a new download from URIs, magnet, or base64 torrent upload."""
     opts = dict(req.options or {})
     if opts.get("dir"):
+        if not isinstance(opts["dir"], str):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="dir option must be a string path",
+            )
         try:
             opts["dir"] = validate_download_dir(opts["dir"])
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=str(exc),
+            )
+    if "header" in opts:
+        hdr = opts["header"]
+        if not (isinstance(hdr, str) or (isinstance(hdr, list) and all(isinstance(h, str) for h in hdr))):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="header option must be a string or list of strings",
             )
     if not req.torrent and not req.uris:
         raise HTTPException(

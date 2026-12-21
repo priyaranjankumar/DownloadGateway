@@ -52,4 +52,4 @@ jobs:
       - name: Check shell scripts
         run: bash -n deploy/scripts/*.sh
       - name: Check extension syntax
-        run: node --check extension/background.js extension/popup.js extension/options.js
+        run: node --check extension/background.js extension/popup.js extension/options.js extension/theme.js

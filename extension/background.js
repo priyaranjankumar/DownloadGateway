@@ -1,6 +1,7 @@
 const ROOT_MENU_ID = 'send-to-gateway-root';
 const DEFAULT_MENU_ID = 'send-to-gateway-default';
 const DIR_MENU_PREFIX = 'send-to-gateway-dir:';
+const MENU_CONTEXTS = ['page', 'selection', 'link', 'image', 'video', 'audio'];
 
 async function rebuildContextMenus() {
   const { gatewayUrl, apiToken, defaultDir } = await chrome.storage.sync.get([
@@ -8,18 +9,19 @@ async function rebuildContextMenus() {
     'apiToken',
     'defaultDir',
   ]);
+  const cleanBase = normalizeGatewayUrl(gatewayUrl);
 
   let dirs = [];
-  if (gatewayUrl && apiToken) {
+  if (cleanBase && apiToken) {
     try {
-      const res = await fetch(`${gatewayUrl}/api/files/dirs`, {
+      const res = await fetch(`${cleanBase}/api/files/dirs`, {
         headers: { Authorization: `Bearer ${apiToken}` },
       });
       if (res.ok) {
         const groups = await res.json();
         if (Array.isArray(groups)) {
           for (const group of groups) {
-            if (!group || !group.root) continue;
+            if (!group?.root) continue;
             const root = String(group.root).replace(/\/+$/, '');
             dirs.push(root);
             if (Array.isArray(group.dirs)) {
@@ -31,34 +33,32 @@ async function rebuildContextMenus() {
         }
       }
     } catch {
-      // Gateway may be offline when service worker wakes up
+      // Gateway may be offline when service worker wakes
     }
   }
 
   dirs = Array.from(new Set(dirs)).slice(0, 15);
 
-  chrome.contextMenus.removeAll(() => {
-    const contexts = ['page', 'selection', 'link', 'image', 'video', 'audio'];
-    chrome.contextMenus.create({
-      id: ROOT_MENU_ID,
-      title: 'Send to Download Gateway',
-      contexts,
-    });
-    chrome.contextMenus.create({
-      id: DEFAULT_MENU_ID,
-      parentId: ROOT_MENU_ID,
-      title: defaultDir ? `Default (${defaultDir})` : 'Default Folder',
-      contexts,
-    });
-    for (const fullPath of dirs) {
-      chrome.contextMenus.create({
-        id: `${DIR_MENU_PREFIX}${fullPath}`,
-        parentId: ROOT_MENU_ID,
-        title: fullPath,
-        contexts,
-      });
-    }
+  await new Promise((resolve) => chrome.contextMenus.removeAll(resolve));
+  chrome.contextMenus.create({
+    id: ROOT_MENU_ID,
+    title: 'Send to Download Gateway',
+    contexts: MENU_CONTEXTS,
   });
+  chrome.contextMenus.create({
+    id: DEFAULT_MENU_ID,
+    parentId: ROOT_MENU_ID,
+    title: defaultDir ? `Default (${defaultDir})` : 'Default Folder',
+    contexts: MENU_CONTEXTS,
+  });
+  for (const fullPath of dirs) {
+    chrome.contextMenus.create({
+      id: `${DIR_MENU_PREFIX}${fullPath}`,
+      parentId: ROOT_MENU_ID,
+      title: fullPath,
+      contexts: MENU_CONTEXTS,
+    });
+  }
 }
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -88,11 +88,12 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     'excludedDomains',
     'forwardHeaders',
   ]);
-  const { gatewayUrl, apiToken, defaultDir, forwardHeaders } = config;
+  const cleanBase = normalizeGatewayUrl(config.gatewayUrl);
+  const { apiToken, defaultDir, forwardHeaders } = config;
   const excludedDomains = parseExcludedDomains(config.excludedDomains);
 
-  if (!gatewayUrl || !apiToken) {
-    showBadge(tab?.id, '!', '#ef4444');
+  if (!cleanBase || !apiToken) {
+    await showFeedback(tab?.id, '!', '#f07178', 'Download Gateway: configure URL and token in Settings');
     return;
   }
 
@@ -116,7 +117,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
         targetUrl = clipText.trim();
       }
     } catch {
-      // Ignore scripting restriction errors on chrome:// pages
+      // Restricted pages (e.g. chrome://) disallow scripting
     }
   }
 
@@ -125,7 +126,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 
   if (!targetUrl) {
-    showBadge(tab?.id, '!', '#ef4444');
+    await showFeedback(tab?.id, '!', '#ffb454', 'Download Gateway: no downloadable URL found');
     return;
   }
 
@@ -152,17 +153,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       if (meta?.referer && /^https?:\/\//i.test(meta.referer)) {
         headers.push(`Referer: ${meta.referer}`);
       }
-      if (meta?.ua) {
-        headers.push(`User-Agent: ${meta.ua}`);
-      }
-      if (meta?.cookie) {
-        headers.push(`Cookie: ${meta.cookie}`);
-      }
+      if (meta?.ua) headers.push(`User-Agent: ${meta.ua}`);
+      if (meta?.cookie) headers.push(`Cookie: ${meta.cookie}`);
       if (headers.length > 0) {
         options.header = headers;
       }
     } catch {
-      // Skip header forwarding when page cannot be inspected
+      // Skip header capture if page cannot be scripted
     }
   }
 
@@ -172,7 +169,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 
   try {
-    const response = await fetch(`${gatewayUrl}/api/downloads`, {
+    const response = await fetch(`${cleanBase}/api/downloads`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -182,14 +179,21 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     });
 
     if (response.ok) {
-      showBadge(tab?.id, '✓', '#10b981');
+      await showFeedback(tab?.id, '✓', '#7fd962', 'Download Gateway: queued successfully');
+    } else if (response.status === 401 || response.status === 403) {
+      await showFeedback(tab?.id, '401', '#f07178', 'Download Gateway: token rejected or revoked');
     } else {
-      showBadge(tab?.id, '✗', '#ef4444');
+      await showFeedback(tab?.id, '✗', '#f07178', `Download Gateway: failed (HTTP ${response.status})`);
     }
   } catch {
-    showBadge(tab?.id, '✗', '#ef4444');
+    await showFeedback(tab?.id, '✗', '#f07178', 'Download Gateway: server unreachable');
   }
 });
+
+function normalizeGatewayUrl(raw) {
+  const trimmed = String(raw || '').trim().replace(/\/+$/, '');
+  return /^https?:\/\//i.test(trimmed) ? trimmed : '';
+}
 
 function parseExcludedDomains(raw) {
   if (!raw || typeof raw !== 'string') return [];
@@ -216,11 +220,17 @@ function isDirectFileUrl(url, excludedDomains) {
   );
 }
 
-function showBadge(tabId, text, color) {
+async function showFeedback(tabId, text, color, title) {
   if (!tabId) return;
-  chrome.action.setBadgeText({ text, tabId });
-  chrome.action.setBadgeBackgroundColor({ color, tabId });
-  setTimeout(() => {
-    chrome.action.setBadgeText({ text: '', tabId });
-  }, 3000);
+  try {
+    await chrome.action.setBadgeText({ text, tabId });
+    await chrome.action.setBadgeBackgroundColor({ color, tabId });
+    await chrome.action.setTitle({ title, tabId });
+    setTimeout(() => {
+      chrome.action.setBadgeText({ text: '', tabId }).catch(() => {});
+      chrome.action.setTitle({ title: 'Download Gateway', tabId }).catch(() => {});
+    }, 3000);
+  } catch {
+    // Tab may have been closed before request finished
+  }
 }

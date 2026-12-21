@@ -529,4 +529,25 @@ class NewFeaturesTests(unittest.IsolatedAsyncioTestCase):
         # Flag-like hostname must never be passed to ping
         self.assertEqual(mock_run.await_count, 2)
 
+    # -- Downloads header list option (used by browser extension) -----------
+    async def test_add_download_accepts_header_list_and_validates_dir_type(self):
+        self.app.dependency_overrides[get_current_user] = lambda: "admin"
+        ok = self.client.post(
+            "/api/downloads",
+            json={
+                "uris": ["https://example.com/file.zip"],
+                "options": {"header": ["Referer: https://example.com", "User-Agent: Test"]},
+            },
+        )
+        self.assertEqual(ok.status_code, 201)
+        self.aria2.add_uri.assert_awaited_with(
+            ["https://example.com/file.zip"],
+            {"header": ["Referer: https://example.com", "User-Agent: Test"]},
+        )
+        bad_dir = self.client.post(
+            "/api/downloads",
+            json={"uris": ["https://example.com/file.zip"], "options": {"dir": ["/downloads"]}},
+        )
+        self.assertEqual(bad_dir.status_code, 400)
+
 

@@ -2,60 +2,128 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Download Gateway Settings</title>
+  <meta name="color-scheme" content="light dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Download Gateway — Extension Settings</title>
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Download Gateway Settings</h1>
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>Download Gateway</h1>
+          <p class="subtitle">Browser extension configuration &amp; appearance</p>
+        </div>
+      </div>
+      <span id="connPill" class="conn-pill">Not tested</span>
     </header>
 
-    <main>
-      <div class="input-group">
-        <label for="gatewayUrl">Gateway URL</label>
-        <input type="text" id="gatewayUrl" placeholder="http://192.168.1.100:8000">
-        <div class="help-text">The base URL of your Download Gateway server.</div>
-      </div>
+    <form id="settingsForm">
+      <section class="section">
+        <h2>Server &amp; Authentication</h2>
 
-      <div class="input-group">
-        <label for="apiToken">API Token</label>
-        <div class="password-wrapper">
-          <input type="password" id="apiToken" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
-          <button type="button" id="toggleTokenBtn" class="icon-btn">Show</button>
+        <div class="input-group">
+          <label for="gatewayUrl">Gateway URL</label>
+          <input type="url" id="gatewayUrl" placeholder="http://192.0.2.12:8000" required autocomplete="url">
+          <p class="help-text">Base URL of your Download Gateway web UI (must start with http:// or https://).</p>
         </div>
-        <div class="help-text">Generate a revocable token from Download Gateway → Settings → Browser Extension.</div>
-      </div>
 
-      <div class="input-group">
-        <label for="defaultDir">Default Destination Folder (Optional)</label>
-        <input type="text" id="defaultDir" placeholder="/downloads">
-        <div class="help-text">Absolute path inside your configured download roots.</div>
-      </div>
+        <div class="input-group">
+          <label for="apiToken">API Token</label>
+          <div class="password-wrapper">
+            <input type="password" id="apiToken" placeholder="Paste revocable API token" required autocomplete="off">
+            <button type="button" id="toggleTokenBtn" class="inline-btn">Show</button>
+          </div>
+          <p class="help-text">Create or revoke tokens in Download Gateway → Settings → Browser Extension &amp; API Tokens.</p>
+        </div>
+      </section>
 
-      <div class="input-group">
-        <label for="excludedDomains">Excluded Domains / Paths</label>
-        <textarea id="excludedDomains" rows="3" placeholder="example.com/files&#10;internal.local"></textarea>
-        <div class="help-text">One domain or URL substring per line. Context-menu fallback skips auto-detecting direct file URLs matching these entries.</div>
-      </div>
+      <section class="section">
+        <h2>Downloads &amp; Routing</h2>
 
-      <label class="checkbox-row" for="forwardHeaders">
-        <input type="checkbox" id="forwardHeaders">
-        <span>Forward Referer, User-Agent &amp; accessible cookies (opt-in)</span>
-      </label>
-      <div class="help-text" style="margin-top: -12px;">
-        Only sends page metadata from the active tab to your own gateway when enabled. HttpOnly cookies are never read.
-      </div>
+        <div class="input-group">
+          <div class="label-row">
+            <label for="defaultDir">Default destination folder</label>
+            <button type="button" id="loadDirsBtn" class="link-btn">Load folders from server</button>
+          </div>
+          <input type="text" id="defaultDir" list="dirSuggestions" placeholder="/downloads">
+          <datalist id="dirSuggestions"></datalist>
+          <p class="help-text">Optional absolute path inside your configured download roots.</p>
+        </div>
+
+        <div class="input-group">
+          <label for="excludedDomains">Excluded domains / paths</label>
+          <textarea id="excludedDomains" rows="3" placeholder="example.com/files&#10;internal.local"></textarea>
+          <p class="help-text">One domain or URL substring per line. Context-menu fallback skips auto-detecting direct file URLs matching these entries.</p>
+        </div>
+
+        <label class="checkbox-row" for="autoSwitchActivity">
+          <input type="checkbox" id="autoSwitchActivity" checked>
+          <span>Switch to Activity tab automatically after queueing</span>
+        </label>
+
+        <div class="checkbox-stack">
+          <label class="checkbox-row" for="forwardHeaders">
+            <input type="checkbox" id="forwardHeaders">
+            <span>Forward Referer, User-Agent &amp; accessible cookies (opt-in)</span>
+          </label>
+          <p class="help-text indent">Sends active-tab metadata only to your own gateway when enabled. HttpOnly cookies are never read.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Appearance</h2>
+
+        <div class="appearance-grid">
+          <div class="input-group">
+            <span class="field-label">Theme mode</span>
+            <div class="segmented" role="group" aria-label="Theme mode">
+              <button type="button" class="seg-btn" data-theme-mode="system">System</button>
+              <button type="button" class="seg-btn" data-theme-mode="dark">Dark</button>
+              <button type="button" class="seg-btn" data-theme-mode="light">Light</button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <span class="field-label">Text size</span>
+            <div class="segmented" role="group" aria-label="Text size">
+              <button type="button" class="seg-btn" data-font-scale="normal">Normal</button>
+              <button type="button" class="seg-btn" data-font-scale="large">Large</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <span class="field-label">Terminal accent</span>
+          <div class="swatches" role="group" aria-label="Terminal accent color">
+            <button type="button" class="swatch" data-accent="indigo" title="OneDark Blue" aria-label="OneDark Blue"></button>
+            <button type="button" class="swatch" data-accent="emerald" title="Ayu Green" aria-label="Ayu Green"></button>
+            <button type="button" class="swatch" data-accent="cyan" title="OneDark Cyan" aria-label="OneDark Cyan"></button>
+            <button type="button" class="swatch" data-accent="rose" title="OneDark Rose" aria-label="OneDark Rose"></button>
+            <button type="button" class="swatch" data-accent="amber" title="Ayu Amber" aria-label="Ayu Amber"></button>
+          </div>
+        </div>
+      </section>
 
       <div class="actions">
-        <button id="testBtn" class="secondary-btn">Test Connection</button>
-        <button id="saveBtn" class="primary-btn">Save Settings</button>
+        <button type="button" id="testBtn" class="secondary-btn">Test Connection</button>
+        <button type="submit" id="saveBtn" class="primary-btn">Save Settings</button>
       </div>
 
-      <div id="statusMessage"></div>
-    </main>
+      <div id="statusMessage" role="status" aria-live="polite"></div>
+    </form>
   </div>
 
+  <script src="theme.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

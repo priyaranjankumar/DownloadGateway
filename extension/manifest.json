@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Download Gateway",
-  "version": "2.0.0",
-  "description": "Send links to your Download Gateway server with one click",
+  "version": "2.1.0",
+  "description": "Send links, magnets, and page media to your Download Gateway server with live queue and VPN status",
   "permissions": [
     "activeTab",
     "contextMenus",
@@ -12,6 +12,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
+    "default_title": "Download Gateway",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",

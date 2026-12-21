@@ -139,7 +139,7 @@ class Aria2Client:
     # -- public methods ------------------------------------------------------
 
     async def add_uri(
-        self, uris: list[str], options: dict[str, str] | None = None
+        self, uris: list[str], options: dict[str, Any] | None = None
     ) -> str:
         """Add a new download by URI(s).  Returns the GID."""
         params: list[Any] = [uris]
@@ -148,7 +148,7 @@ class Aria2Client:
         return await self._call("aria2.addUri", params)
 
     async def add_torrent(
-        self, torrent_b64: str, options: dict[str, str] | None = None
+        self, torrent_b64: str, options: dict[str, Any] | None = None
     ) -> str:
         """Add a download from a base64-encoded .torrent file."""
         params: list[Any] = [torrent_b64]

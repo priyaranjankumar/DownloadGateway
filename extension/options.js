@@ -1,50 +1,161 @@
 document.addEventListener('DOMContentLoaded', async () => {
+  const form = document.getElementById('settingsForm');
   const gatewayUrlInput = document.getElementById('gatewayUrl');
   const apiTokenInput = document.getElementById('apiToken');
   const defaultDirInput = document.getElementById('defaultDir');
+  const dirSuggestions = document.getElementById('dirSuggestions');
+  const loadDirsBtn = document.getElementById('loadDirsBtn');
   const excludedDomainsInput = document.getElementById('excludedDomains');
+  const autoSwitchInput = document.getElementById('autoSwitchActivity');
   const forwardHeadersInput = document.getElementById('forwardHeaders');
   const toggleTokenBtn = document.getElementById('toggleTokenBtn');
-  const saveBtn = document.getElementById('saveBtn');
   const testBtn = document.getElementById('testBtn');
   const statusMessage = document.getElementById('statusMessage');
+  const connPill = document.getElementById('connPill');
+  const themeBtns = document.querySelectorAll('[data-theme-mode]');
+  const scaleBtns = document.querySelectorAll('[data-font-scale]');
+  const swatchBtns = document.querySelectorAll('[data-accent]');
 
-  const settings = await chrome.storage.sync.get([
+  let themeMode = 'system';
+  let fontScale = 'normal';
+  let accentColor = 'indigo';
+
+  const saved = await chrome.storage.sync.get([
     'gatewayUrl',
     'apiToken',
     'defaultDir',
     'excludedDomains',
+    'autoSwitchActivity',
     'forwardHeaders',
+    'themeMode',
+    'fontScale',
+    'accentColor',
   ]);
-  if (settings.gatewayUrl) gatewayUrlInput.value = settings.gatewayUrl;
-  if (settings.apiToken) apiTokenInput.value = settings.apiToken;
-  if (settings.defaultDir) defaultDirInput.value = settings.defaultDir;
-  if (settings.excludedDomains) excludedDomainsInput.value = settings.excludedDomains;
-  forwardHeadersInput.checked = Boolean(settings.forwardHeaders);
+
+  if (saved.gatewayUrl) gatewayUrlInput.value = saved.gatewayUrl;
+  if (saved.apiToken) apiTokenInput.value = saved.apiToken;
+  if (saved.defaultDir) defaultDirInput.value = saved.defaultDir;
+  if (saved.excludedDomains) excludedDomainsInput.value = saved.excludedDomains;
+  autoSwitchInput.checked = saved.autoSwitchActivity !== false;
+  forwardHeadersInput.checked = Boolean(saved.forwardHeaders);
+
+  themeMode = saved.themeMode || 'system';
+  fontScale = saved.fontScale || 'normal';
+  accentColor = saved.accentColor || 'indigo';
+  syncAppearanceButtons();
+
+  function syncAppearanceButtons() {
+    themeBtns.forEach((b) => b.classList.toggle('active', b.dataset.themeMode === themeMode));
+    scaleBtns.forEach((b) => b.classList.toggle('active', b.dataset.fontScale === fontScale));
+    swatchBtns.forEach((b) => b.classList.toggle('active', b.dataset.accent === accentColor));
+  }
+
+  function previewAppearance() {
+    syncAppearanceButtons();
+    if (typeof globalThis.dgApplyAppearance === 'function') {
+      globalThis.dgApplyAppearance({ themeMode, fontScale, accentColor });
+    }
+  }
+
+  themeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      themeMode = btn.dataset.themeMode;
+      previewAppearance();
+      chrome.storage.sync.set({ themeMode });
+    });
+  });
+
+  scaleBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      fontScale = btn.dataset.fontScale;
+      previewAppearance();
+      chrome.storage.sync.set({ fontScale });
+    });
+  });
+
+  swatchBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      accentColor = btn.dataset.accent;
+      previewAppearance();
+      chrome.storage.sync.set({ accentColor });
+    });
+  });
 
   toggleTokenBtn.addEventListener('click', () => {
-    if (apiTokenInput.type === 'password') {
-      apiTokenInput.type = 'text';
-      toggleTokenBtn.textContent = 'Hide';
-    } else {
-      apiTokenInput.type = 'password';
-      toggleTokenBtn.textContent = 'Show';
+    const show = apiTokenInput.type === 'password';
+    apiTokenInput.type = show ? 'text' : 'password';
+    toggleTokenBtn.textContent = show ? 'Hide' : 'Show';
+  });
+
+  loadDirsBtn.addEventListener('click', async () => {
+    const url = normalizeUrl(gatewayUrlInput.value);
+    const token = apiTokenInput.value.trim();
+    if (!url || !token) {
+      showMessage('Enter Gateway URL and API Token first.', 'error');
+      return;
+    }
+    loadDirsBtn.disabled = true;
+    try {
+      const res = await fetch(`${url}/api/files/dirs`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        showMessage(`Failed to load folders (HTTP ${res.status}).`, 'error');
+        return;
+      }
+      const groups = await res.json();
+      dirSuggestions.textContent = '';
+      const paths = new Set();
+      if (Array.isArray(groups)) {
+        for (const group of groups) {
+          if (!group?.root) continue;
+          const root = String(group.root).replace(/\/+$/, '');
+          paths.add(root);
+          if (Array.isArray(group.dirs)) {
+            for (const sub of group.dirs) {
+              paths.add(`${root}/${sub}`);
+            }
+          }
+        }
+      }
+      for (const p of paths) {
+        const opt = document.createElement('option');
+        opt.value = p;
+        dirSuggestions.appendChild(opt);
+      }
+      showMessage(`Loaded ${paths.size} folder suggestion(s).`, 'success');
+    } catch (err) {
+      showMessage(`Could not load folders: ${err.message}`, 'error');
+    } finally {
+      loadDirsBtn.disabled = false;
     }
   });
 
-  saveBtn.addEventListener('click', async () => {
-    const url = gatewayUrlInput.value.trim().replace(/\/+$/, '');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = normalizeUrl(gatewayUrlInput.value);
     const token = apiTokenInput.value.trim();
-    const defaultDir = defaultDirInput.value.trim();
-    const excludedDomains = excludedDomainsInput.value.trim();
-    const forwardHeaders = Boolean(forwardHeadersInput.checked);
 
+    if (!url) {
+      showMessage('Gateway URL must start with http:// or https://.', 'error');
+      return;
+    }
+    if (!token) {
+      showMessage('API Token is required.', 'error');
+      return;
+    }
+
+    gatewayUrlInput.value = url;
     await chrome.storage.sync.set({
       gatewayUrl: url,
       apiToken: token,
-      defaultDir,
-      excludedDomains,
-      forwardHeaders,
+      defaultDir: defaultDirInput.value.trim(),
+      excludedDomains: excludedDomainsInput.value.trim(),
+      autoSwitchActivity: Boolean(autoSwitchInput.checked),
+      forwardHeaders: Boolean(forwardHeadersInput.checked),
+      themeMode,
+      fontScale,
+      accentColor,
     });
 
     showMessage('Settings saved!', 'success');
@@ -52,42 +163,71 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   testBtn.addEventListener('click', async () => {
-    const url = gatewayUrlInput.value.trim().replace(/\/+$/, '');
+    const url = normalizeUrl(gatewayUrlInput.value);
     const token = apiTokenInput.value.trim();
 
     if (!url || !token) {
-      showMessage('Please enter both URL and Token', 'error');
+      showMessage('Enter a valid http(s) Gateway URL and API Token.', 'error');
+      setConnPill('Not configured', 'err');
       return;
     }
 
     testBtn.disabled = true;
-    showMessage('Testing connection & token...', '');
+    showMessage('Testing authentication and server readiness…', 'info');
 
     try {
-      const res = await fetch(`${url}/api/auth/me`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const authRes = await fetch(`${url}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-
-      if (res.ok) {
-        const user = await res.json().catch(() => ({}));
-        const label = user?.username ? `Authenticated as ${user.username}` : 'Connection & token verified!';
-        showMessage(label, 'success');
-      } else if (res.status === 401 || res.status === 403) {
-        showMessage('Authentication failed: invalid or revoked token', 'error');
-      } else {
-        showMessage(`Connection failed: HTTP ${res.status}`, 'error');
+      if (authRes.status === 401 || authRes.status === 403) {
+        showMessage('Authentication failed: invalid or revoked token.', 'error');
+        setConnPill('Unauthorized', 'err');
+        return;
       }
+      if (!authRes.ok) {
+        showMessage(`Connection failed: HTTP ${authRes.status}.`, 'error');
+        setConnPill(`HTTP ${authRes.status}`, 'err');
+        return;
+      }
+
+      const user = await authRes.json().catch(() => ({}));
+      const details = [user?.username ? `Authenticated as ${user.username}` : 'Authenticated'];
+
+      try {
+        const readyRes = await fetch(`${url}/api/health/ready`);
+        if (readyRes.ok) {
+          const ready = await readyRes.json();
+          if (ready?.checks?.aria2) details.push(`aria2 ${ready.checks.aria2}`);
+          if (typeof ready?.checks?.vpn_connected === 'boolean') {
+            details.push(ready.checks.vpn_connected ? 'VPN ON' : 'VPN OFF');
+          }
+        }
+      } catch {
+        // Optional readiness detail
+      }
+
+      showMessage(details.join(' · '), 'success');
+      setConnPill('Connected', 'ok');
     } catch (e) {
       showMessage(`Connection failed: ${e.message}`, 'error');
+      setConnPill('Offline', 'err');
     } finally {
       testBtn.disabled = false;
     }
   });
 
+  function normalizeUrl(raw) {
+    const trimmed = String(raw || '').trim().replace(/\/+$/, '');
+    return /^https?:\/\//i.test(trimmed) ? trimmed : '';
+  }
+
+  function setConnPill(text, state) {
+    connPill.textContent = text;
+    connPill.className = state ? `conn-pill ${state}` : 'conn-pill';
+  }
+
   function showMessage(msg, type) {
     statusMessage.textContent = msg;
-    statusMessage.className = type ? `msg-${type}` : '';
+    statusMessage.className = msg && type ? `msg-${type}` : '';
   }
 });

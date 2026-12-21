@@ -1,0 +1,238 @@
+/* Shared Ayu Mirage × OneDark (and Ayu Light) tokens for popup & options */
+
+:root {
+  color-scheme: light dark;
+  --bg: #1a1f29;
+  --bg-subtle: #161a22;
+  --card: #222834;
+  --card-hover: #28303f;
+  --input-bg: #151921;
+  --fg: #e2e7f0;
+  --fg-muted: #a2aec2;
+  --placeholder: #8f9bb0;
+  --border: #343d4d;
+  --border-strong: #49566e;
+
+  --primary: #61afef;
+  --primary-fg: #11151d;
+  --green: #7fd962;
+  --green-soft: rgba(127, 217, 98, 0.14);
+  --green-border: rgba(127, 217, 98, 0.36);
+  --amber: #ffb454;
+  --amber-soft: rgba(255, 180, 84, 0.14);
+  --amber-border: rgba(255, 180, 84, 0.36);
+  --cyan: #56b6c2;
+  --cyan-soft: rgba(86, 182, 194, 0.14);
+  --cyan-border: rgba(86, 182, 194, 0.36);
+  --red: #f07178;
+  --red-soft: rgba(240, 113, 120, 0.14);
+  --red-border: rgba(240, 113, 120, 0.38);
+
+  --scrollbar-thumb: #465166;
+  --scrollbar-track: transparent;
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, monospace;
+
+  accent-color: var(--primary);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --bg-subtle: #e9edf3;
+  --card: #ffffff;
+  --card-hover: #edf1f6;
+  --input-bg: #ffffff;
+  --fg: #1f2430;
+  --fg-muted: #4c5666;
+  --placeholder: #5c6575;
+  --border: #cfd5df;
+  --border-strong: #9faac0;
+
+  --primary: #2f5fd0;
+  --primary-fg: #ffffff;
+  --green: #1d7a36;
+  --green-soft: rgba(29, 122, 54, 0.11);
+  --green-border: rgba(29, 122, 54, 0.30);
+  --amber: #9c5200;
+  --amber-soft: rgba(156, 82, 0, 0.11);
+  --amber-border: rgba(156, 82, 0, 0.30);
+  --cyan: #0b6f7c;
+  --cyan-soft: rgba(11, 111, 124, 0.11);
+  --cyan-border: rgba(11, 111, 124, 0.30);
+  --red: #b82d38;
+  --red-soft: rgba(184, 45, 56, 0.11);
+  --red-border: rgba(184, 45, 56, 0.32);
+
+  --scrollbar-thumb: #9aa4b6;
+}
+
+/* Terminal Accent Presets */
+:root[data-accent="emerald"] { --primary: #7fd962; --primary-fg: #11151d; }
+:root[data-accent="cyan"]    { --primary: #56b6c2; --primary-fg: #11151d; }
+:root[data-accent="rose"]    { --primary: #f07178; --primary-fg: #11151d; }
+:root[data-accent="amber"]   { --primary: #ffb454; --primary-fg: #11151d; }
+
+:root[data-theme="light"][data-accent="emerald"] { --primary: #1d7a36; --primary-fg: #ffffff; }
+:root[data-theme="light"][data-accent="cyan"]    { --primary: #0b6f7c; --primary-fg: #ffffff; }
+:root[data-theme="light"][data-accent="rose"]    { --primary: #b82d38; --primary-fg: #ffffff; }
+:root[data-theme="light"][data-accent="amber"]   { --primary: #a85a00; --primary-fg: #ffffff; }
+
+html {
+  font-size: 15px;
+}
+
+html[data-font-scale="large"] {
+  font-size: 16.5px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+  color: inherit;
+}
+
+input[type="text"],
+input[type="url"],
+input[type="password"],
+textarea,
+select {
+  width: 100%;
+  background: var(--input-bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 24%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: var(--primary);
+  color: var(--primary-fg);
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  padding: 0.62rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.primary-btn:hover {
+  filter: brightness(1.08);
+}
+
+.primary-btn:active {
+  transform: translateY(1px);
+}
+
+.primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.secondary-btn:hover {
+  background: var(--card-hover);
+  border-color: var(--border-strong);
+}
+
+.secondary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border: #6a778f;
+    --border-strong: #8c98b0;
+    --fg-muted: #cfd6e3;
+  }
+  :root[data-theme="light"] {
+    --border: #4a5363;
+    --border-strong: #2c3340;
+    --fg-muted: #2c3340;
+  }
+}
+
+@media (forced-colors: active) {
+  .card, .download-card, .container, .status-badge {
+    border: 1px solid CanvasText;
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 99px;
+  }
+}
