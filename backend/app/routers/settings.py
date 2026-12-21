@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from typing import Any
+from pydantic import ValidationError
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
@@ -53,8 +54,21 @@ async def get_settings(
         if field_name in ("aria2_rpc_secret", "aria2_rpc_secret_set"):
             continue
         val = settings_dict.get(field_name)
-        if val is not None:
-            parsed_settings[field_name] = _parse_val(val, field_info.annotation)
+        if val is None:
+            continue
+        parsed_val = _parse_val(val, field_info.annotation)
+        if parsed_val is None:
+            continue
+        try:
+            AppSettings.model_validate({field_name: parsed_val})
+        except ValidationError as exc:
+            log.warning(
+                "invalid_persisted_setting_ignored",
+                key=field_name,
+                error=str(exc),
+            )
+            continue
+        parsed_settings[field_name] = parsed_val
 
     parsed_settings["aria2_rpc_secret"] = None
     parsed_settings["aria2_rpc_secret_set"] = bool(
@@ -184,7 +198,16 @@ async def update_settings(
         if bw_changed and bw_scheduler is not None:
             bw_scheduler.record_applied(window_name, target_dl_limit)
     elif new_secret and aria2 is not None:
+        old_secret = aria2.get_secret()
         aria2.set_secret(new_secret)
+        try:
+            await aria2.get_global_option()
+        except Exception as exc:
+            aria2.set_secret(old_secret)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Failed to verify new aria2 RPC secret: {exc}",
+            )
 
     for key, val in update_data.items():
         db_val = "" if val is None else str(val)

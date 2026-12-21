@@ -95,14 +95,11 @@ class BandwidthScheduler:
         window_name, limit, schedule_active = evaluate_bandwidth_target(settings_map)
         has_base_limit = settings_map.get("max_download_speed") not in (None, "")
 
-        if not schedule_active:
-            # Leave aria2.conf untouched on cold boot when neither schedule nor
-            # base limit is configured.
-            if (
-                not force
-                and not has_base_limit
-                and (self._last_state is None or self._last_state[0] == "default")
-            ):
+        if not schedule_active and not has_base_limit:
+            # Leave aria2.conf untouched when neither schedule nor base limit
+            # is configured (including on reconnect), unless clearing a prior
+            # schedule window back to unlimited.
+            if self._last_state is None or self._last_state[0] == "default":
                 return
 
         target_state = (window_name, limit)

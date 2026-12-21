@@ -133,6 +133,7 @@ class Aria2Client:
             "completed_at": None,
             "info_hash": raw.get("infoHash"),
             "is_torrent": bool(bt),
+            "uri": first_uri or None,
         }
 
     # -- public methods ------------------------------------------------------

@@ -40,37 +40,37 @@ export default function DownloadFilters({
           <TabsList className="bg-[#111625]/60 border border-[#222533] rounded-xl p-1 h-auto">
             <TabsTrigger
               value="all"
-              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-[state=active]:bg-[#4f46e5] data-[state=active]:text-white focus:outline-none"
+              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none"
             >
               All
             </TabsTrigger>
             <TabsTrigger
               value="active"
-              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-[state=active]:bg-[#4f46e5] data-[state=active]:text-white focus:outline-none"
+              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none"
             >
               Active
             </TabsTrigger>
             <TabsTrigger
               value="waiting"
-              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-[state=active]:bg-[#4f46e5] data-[state=active]:text-white focus:outline-none"
+              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none"
             >
               Waiting
             </TabsTrigger>
             <TabsTrigger
               value="paused"
-              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-[state=active]:bg-[#4f46e5] data-[state=active]:text-white focus:outline-none"
+              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none"
             >
               Paused
             </TabsTrigger>
             <TabsTrigger
               value="completed"
-              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-[state=active]:bg-[#4f46e5] data-[state=active]:text-white focus:outline-none"
+              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none"
             >
               Completed
             </TabsTrigger>
             <TabsTrigger
               value="failed"
-              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-[state=active]:bg-[#4f46e5] data-[state=active]:text-white focus:outline-none"
+              className="rounded-lg py-1.5 px-3 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none"
             >
               Failed
             </TabsTrigger>

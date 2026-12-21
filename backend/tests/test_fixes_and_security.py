@@ -211,3 +211,126 @@ class AuditFixesTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(app_main._ARIA2_EVENT_MAP["onDownloadComplete"], "download:completed")
         self.assertEqual(app_main._ARIA2_EVENT_MAP["onDownloadPause"], "download:paused")
         self.assertEqual(app_main._ARIA2_EVENT_MAP["onDownloadError"], "download:error")
+
+    async def test_bw_scheduler_force_does_not_overwrite_aria2_conf_when_unconfigured(self):
+        await self.bw_scheduler.apply_now(force=True)
+        self.aria2.change_global_option.assert_not_awaited()
+
+    def test_aria2_parse_status_includes_uri(self):
+        from app.services.aria2 import Aria2Client
+
+        client = Aria2Client("http://localhost:6800/jsonrpc", "")
+        parsed = client._parse_status(
+            {
+                "gid": "abc",
+                "status": "complete",
+                "files": [
+                    {
+                        "path": "/downloads/file.zip",
+                        "uris": [{"uri": "https://example.test/file.zip"}],
+                    }
+                ],
+            }
+        )
+        self.assertEqual(parsed["uri"], "https://example.test/file.zip")
+        parsed_empty = client._parse_status({"gid": "def", "status": "complete"})
+        self.assertIsNone(parsed_empty["uri"])
+
+    async def test_get_settings_skips_invalid_legacy_db_rows(self):
+        await database.execute_query(
+            "INSERT INTO settings (key, value) VALUES ('max_concurrent_downloads', '50')"
+        )
+        await database.execute_query(
+            "INSERT INTO settings (key, value) VALUES ('bw_day_start', '99:99')"
+        )
+        await database.execute_query(
+            "INSERT INTO settings (key, value) VALUES ('max_upload_speed', '1024')"
+        )
+        resp = self.client.get("/api/settings")
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        # Bad concurrency falls back to live aria2 (5); bad time skipped; good field kept
+        self.assertEqual(body["max_concurrent_downloads"], 5)
+        self.assertIsNone(body["bw_day_start"])
+        self.assertEqual(body["max_upload_speed"], 1024)
+
+    async def test_put_secret_only_probes_aria2_and_rolls_back(self):
+        await database.execute_query(
+            "INSERT INTO settings (key, value) VALUES ('aria2_rpc_secret', 'old-secret')"
+        )
+        self.aria2.get_global_option.side_effect = RuntimeError("unauthorized")
+        resp = self.client.put("/api/settings", json={"aria2_rpc_secret": "bad-secret"})
+        self.assertEqual(resp.status_code, 502)
+        self.assertEqual(
+            self.aria2.set_secret.call_args_list,
+            [call("bad-secret"), call("old-secret")],
+        )
+        row = await database.fetch_one(
+            "SELECT value FROM settings WHERE key = 'aria2_rpc_secret'"
+        )
+        self.assertEqual(row["value"], "old-secret")
+
+    async def test_killswitch_rolls_back_on_partial_failure_and_checks_jumps(self):
+        ks = KillSwitchService()
+
+        # Orphan rules with marker but no jumps in INPUT/FORWARD/OUTPUT -> False
+        orphan_output = "-A DG_KILLSWITCH_IN -j DROP -m comment --comment DG_KILLSWITCH\n"
+        with patch(
+            "app.services.killswitch.run_command",
+            AsyncMock(return_value=CommandResult(orphan_output, "", 0)),
+        ):
+            self.assertFalse(await ks.is_enabled())
+
+        # All 3 jump rules present -> True
+        active_output = "\n".join(
+            [
+                "-A INPUT -m comment --comment DG_KILLSWITCH -j DG_KILLSWITCH_IN",
+                "-A FORWARD -m comment --comment DG_KILLSWITCH -j DG_KILLSWITCH_FWD",
+                "-A OUTPUT -m comment --comment DG_KILLSWITCH -j DG_KILLSWITCH_OUT",
+            ]
+        )
+        with patch(
+            "app.services.killswitch.run_command",
+            AsyncMock(return_value=CommandResult(active_output, "", 0)),
+        ):
+            self.assertTrue(await ks.is_enabled())
+
+        # Partial failure during rule install triggers cleanup via disable()
+        calls = []
+
+        async def fail_midway(*args, **kwargs):
+            calls.append(args)
+            if args[:2] == ("iptables", "-A") and "192.168.1.0/24" in args:
+                raise RuntimeError("bad subnet")
+            return CommandResult("", "", 0)
+
+        with patch("app.services.killswitch.run_command", side_effect=fail_midway):
+            with self.assertRaises(RuntimeError):
+                await ks.enable("192.168.1.0/24", "wg0")
+        # disable() should have run again after the failure to remove DG_KILLSWITCH_IN
+        self.assertTrue(
+            sum(1 for a in calls if a == ("iptables", "-X", "DG_KILLSWITCH_IN")) >= 2
+        )
+
+    async def test_follow_journal_cleans_up_subprocess_on_cancel(self):
+        class FakeStdout:
+            def __aiter__(self):
+                return self
+
+            async def __anext__(self):
+                raise __import__("asyncio").CancelledError()
+
+        proc = MagicMock()
+        proc.returncode = None
+        proc.stdout = FakeStdout()
+        proc.terminate = MagicMock()
+        proc.wait = AsyncMock(return_value=0)
+        proc.kill = MagicMock()
+
+        with patch(
+            "app.services.log_streamer.asyncio.create_subprocess_exec",
+            AsyncMock(return_value=proc),
+        ):
+            await LogStreamer._follow_journal("system", "wg-quick@wg0", AsyncMock())
+        proc.terminate.assert_called_once()
+        proc.wait.assert_awaited_once()

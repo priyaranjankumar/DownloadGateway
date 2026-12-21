@@ -167,6 +167,16 @@ class LogStreamer:
                 await callback(source, line)
         except asyncio.CancelledError:
             if proc is not None and proc.returncode is None:
-                proc.terminate()
+                try:
+                    proc.terminate()
+                except ProcessLookupError:
+                    pass
+                try:
+                    await asyncio.wait_for(proc.wait(), timeout=2)
+                except (asyncio.TimeoutError, ProcessLookupError, asyncio.CancelledError):
+                    try:
+                        proc.kill()
+                    except ProcessLookupError:
+                        pass
         except Exception:
             log.error("follow_journal_error", source=source, exc_info=True)

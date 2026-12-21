@@ -100,7 +100,7 @@ export default function LogViewer() {
                   <TabsTrigger
                     key={src.id}
                     value={src.id}
-                    className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-[#4f46e5] data-[state=active]:text-white focus:outline-none flex items-center justify-center gap-1.5"
+                    className="rounded-lg py-2 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none flex items-center justify-center gap-1.5"
                   >
                     <Icon className="w-3.5 h-3.5" />
                     {src.name}

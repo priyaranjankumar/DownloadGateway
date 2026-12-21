@@ -93,9 +93,18 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
 
     setIsSubmitting(true)
     try {
-      if (scheduleEnabled && scheduleAt) {
-        const utcDate = new Date(scheduleAt).toISOString()
-        const scheduledLabel = new Date(scheduleAt).toLocaleString()
+      if (scheduleEnabled) {
+        if (!scheduleAt.trim()) {
+          toast.error('Please choose a schedule date and time')
+          return
+        }
+        const parsedDate = new Date(scheduleAt)
+        if (Number.isNaN(parsedDate.getTime())) {
+          toast.error('Please enter a valid schedule date and time')
+          return
+        }
+        const utcDate = parsedDate.toISOString()
+        const scheduledLabel = parsedDate.toLocaleString()
 
         if (activeTab === 'uris') {
           const uris = urisInput.split('\n').map((u) => u.trim()).filter((u) => u.length > 0)
@@ -258,14 +267,14 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
             <TabsList className="bg-[#111625]/60 border border-[#222533] rounded-xl p-1 h-auto w-full grid grid-cols-2">
               <TabsTrigger
                 value="uris"
-                className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-[#4f46e5] data-[state=active]:text-white focus:outline-none"
+                className="rounded-lg py-2 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none"
               >
                 <LinkIcon className="w-4 h-4 mr-1.5" />
                 URL / Magnet Links
               </TabsTrigger>
               <TabsTrigger
                 value="torrent"
-                className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-[#4f46e5] data-[state=active]:text-white focus:outline-none"
+                className="rounded-lg py-2 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none"
               >
                 <FileUp className="w-4 h-4 mr-1.5" />
                 Torrent Upload

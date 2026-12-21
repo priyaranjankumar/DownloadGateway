@@ -91,12 +91,7 @@ async def on_aria2_event(event_type: str, event_data: dict[str, Any]) -> None:
         "onDownloadStop",
     ):
         try:
-            uri_val = None
-            if status_data.get("files"):
-                uris = status_data["files"][0].get("uris")
-                if uris:
-                    uri_val = uris[0].get("uri")
-
+            uri_val = status_data.get("uri")
             from datetime import datetime, timezone
             now = datetime.now(timezone.utc).isoformat()
 

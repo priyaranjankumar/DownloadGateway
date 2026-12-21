@@ -93,23 +93,27 @@ export default function SettingsPage() {
       delete payload.aria2_rpc_secret
     }
     if (maxConcurrentInput.trim() === '') {
-      toast.error(
-        `Max Concurrent Tasks must be between ${MIN_CONCURRENT_DOWNLOADS} and ${MAX_CONCURRENT_DOWNLOADS}`
-      )
-      return
+      if (settings.max_concurrent_downloads != null) {
+        toast.error(
+          `Max Concurrent Tasks must be between ${MIN_CONCURRENT_DOWNLOADS} and ${MAX_CONCURRENT_DOWNLOADS}`
+        )
+        return
+      }
+      delete payload.max_concurrent_downloads
+    } else {
+      const parsedLimit = Number(maxConcurrentInput)
+      if (
+        !Number.isInteger(parsedLimit) ||
+        parsedLimit < MIN_CONCURRENT_DOWNLOADS ||
+        parsedLimit > MAX_CONCURRENT_DOWNLOADS
+      ) {
+        toast.error(
+          `Max Concurrent Tasks must be a whole number between ${MIN_CONCURRENT_DOWNLOADS} and ${MAX_CONCURRENT_DOWNLOADS}`
+        )
+        return
+      }
+      payload.max_concurrent_downloads = parsedLimit
     }
-    const parsedLimit = Number(maxConcurrentInput)
-    if (
-      !Number.isInteger(parsedLimit) ||
-      parsedLimit < MIN_CONCURRENT_DOWNLOADS ||
-      parsedLimit > MAX_CONCURRENT_DOWNLOADS
-    ) {
-      toast.error(
-        `Max Concurrent Tasks must be a whole number between ${MIN_CONCURRENT_DOWNLOADS} and ${MAX_CONCURRENT_DOWNLOADS}`
-      )
-      return
-    }
-    payload.max_concurrent_downloads = parsedLimit
 
     try {
       const data = await updateSettingsMutation.mutateAsync(payload)
@@ -252,8 +256,8 @@ export default function SettingsPage() {
                         max={MAX_CONCURRENT_DOWNLOADS}
                         value={maxConcurrentInput}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMaxConcurrentInput(e.target.value)}
+                        placeholder="Unavailable when aria2 is offline"
                         className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
-                        required
                       />
                       <p className="text-[10px] text-slate-500">
                         Extra downloads wait in the queue and auto-start as active tasks finish. Lowering this limit lets running tasks finish first.
