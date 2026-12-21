@@ -41,8 +41,8 @@ function OnboardingChecklist() {
     <Card className="border-primary/30 bg-primary/[0.06]">
       <CardContent className="p-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-bold text-white">
-            <Sparkles className="w-4 h-4 text-indigo-400" />
+          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+            <Sparkles className="w-4 h-4 text-primary" />
             Quick Setup Checklist
           </div>
           <button
@@ -56,25 +56,25 @@ function OnboardingChecklist() {
                 // ignore storage quota errors
               }
             }}
-            className="text-slate-400 hover:text-white cursor-pointer"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {steps.map((s) => (
             <button
               key={s.label}
               type="button"
               onClick={() => navigate(s.to)}
-              className="flex items-center gap-2.5 text-left px-3 py-2.5 rounded-xl bg-[#0c101d]/60 border border-[#222533]/60 hover:border-primary/50 text-xs cursor-pointer transition-colors"
+              className="flex items-center gap-2.5 text-left px-3.5 py-3 rounded-xl bg-muted/60 border border-border hover:border-primary/60 text-sm cursor-pointer transition-colors"
             >
               {s.done ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               ) : (
-                <Circle className="w-4 h-4 text-slate-400 shrink-0" />
+                <Circle className="w-4 h-4 text-muted-foreground shrink-0" />
               )}
-              <span className={s.done ? 'line-through text-slate-400' : 'text-slate-200 font-medium'}>
+              <span className={s.done ? 'line-through text-muted-foreground' : 'text-foreground font-medium'}>
                 {s.label}
               </span>
             </button>

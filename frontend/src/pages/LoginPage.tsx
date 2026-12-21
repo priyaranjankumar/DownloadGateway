@@ -93,21 +93,21 @@ export default function LoginPage() {
 
   if (isSetupComplete === null) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-[#0b0f19]">
-        <div className="w-10 h-10 border-4 border-[#4f46e5] border-t-transparent rounded-full animate-spin" />
+      <div className="flex flex-col items-center justify-center min-h-screen bg-card">
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
 
   return (
-    <div className="flex min-h-screen bg-[#060913] items-center justify-center p-4 overflow-hidden relative">
+    <div className="flex min-h-screen bg-muted items-center justify-center p-4 overflow-hidden relative">
       {/* Decorative background grids */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#0c101d_1px,transparent_1px),linear-gradient(to_bottom,#0c101d_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-60" />
-      <div className="absolute w-[450px] h-[450px] rounded-full bg-[#4f46e5]/10 blur-[120px] top-1/4 left-1/4" />
-      <div className="absolute w-[350px] h-[350px] rounded-full bg-[#7c3aed]/10 blur-[100px] bottom-1/4 right-1/4" />
+      <div className="absolute w-[450px] h-[450px] rounded-full bg-primary/10 blur-[120px] top-1/4 left-1/4" />
+      <div className="absolute w-[350px] h-[350px] rounded-full bg-primary/10 blur-[100px] bottom-1/4 right-1/4" />
 
       {/* Main Form container card */}
-      <Card className="glass border-[#222533] w-full max-w-[420px] relative z-10 p-4">
+      <Card className="glass border-border w-full max-w-[420px] relative z-10 p-4">
         <CardHeader className="text-center pb-4">
           <div className="flex justify-center mb-4">
             <div className="p-3.5 rounded-2xl bg-indigo-500/10 text-[#818cf8] border border-indigo-500/15 shadow-xl shadow-indigo-950/20">
@@ -117,7 +117,7 @@ export default function LoginPage() {
           <CardTitle className="text-white font-black text-xl tracking-wide">
             {isRegistering ? 'Setup Admin Account' : 'Download Gateway'}
           </CardTitle>
-          <CardDescription className="text-xs text-slate-400 mt-1">
+          <CardDescription className="text-xs text-muted-foreground mt-1">
             {isRegistering
               ? 'Create the first administrative account to secure your gateway'
               : 'Sign in to access your download client and VPN controls'}
@@ -126,12 +126,12 @@ export default function LoginPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Username */}
-            <div className="space-y-1.5 text-xs text-slate-400">
-              <label htmlFor="login-username" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="space-y-1.5 text-xs text-muted-foreground">
+              <label htmlFor="login-username" className="text-sm font-medium text-foreground block">
                 Username
               </label>
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   id="login-username"
                   name="username"
@@ -144,18 +144,18 @@ export default function LoginPage() {
                   value={username}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUsername(e.target.value)}
                   required
-                  className="pl-10 pr-4 bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5] w-full py-5 text-xs"
+                  className="pl-10 pr-4 bg-muted border-border text-foreground rounded-xl focus:ring-primary w-full py-5 text-xs"
                 />
               </div>
             </div>
 
             {/* Password */}
-            <div className="space-y-1.5 text-xs text-slate-400">
-              <label htmlFor="login-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="space-y-1.5 text-xs text-muted-foreground">
+              <label htmlFor="login-password" className="text-sm font-medium text-foreground block">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   id="login-password"
                   name="password"
@@ -166,19 +166,19 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
                   required
-                  className="pl-10 pr-4 bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5] w-full py-5 text-xs"
+                  className="pl-10 pr-4 bg-muted border-border text-foreground rounded-xl focus:ring-primary w-full py-5 text-xs"
                 />
               </div>
             </div>
 
             {/* Confirm Password (Setup mode) */}
             {isRegistering && (
-              <div className="space-y-1.5 text-xs text-slate-400">
-                <label htmlFor="login-confirm-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+              <div className="space-y-1.5 text-xs text-muted-foreground">
+                <label htmlFor="login-confirm-password" className="text-sm font-medium text-foreground block">
                   Confirm Password
                 </label>
                 <div className="relative">
-                  <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     id="login-confirm-password"
                     name="confirm-password"
@@ -189,7 +189,7 @@ export default function LoginPage() {
                     value={confirmPassword}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmPassword(e.target.value)}
                     required
-                    className="pl-10 pr-4 bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5] w-full py-5 text-xs"
+                    className="pl-10 pr-4 bg-muted border-border text-foreground rounded-xl focus:ring-primary w-full py-5 text-xs"
                   />
                 </div>
               </div>
@@ -198,7 +198,7 @@ export default function LoginPage() {
             {/* Submit Button */}
             <Button
               type="submit"
-              className="w-full bg-[#4f46e5] hover:bg-[#4338ca] text-white font-semibold text-xs rounded-xl py-5.5 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 gap-1.5 mt-2 cursor-pointer"
+              className="w-full bg-primary hover:brightness-110 text-primary-foreground font-semibold text-xs rounded-xl py-5.5 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 gap-1.5 mt-2 cursor-pointer"
               disabled={loginMutation.isPending || setupMutation.isPending}
             >
               {isRegistering ? 'Complete Setup' : 'Authorize Entrance'}

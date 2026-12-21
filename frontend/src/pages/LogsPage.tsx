@@ -6,7 +6,7 @@ export default function LogsPage() {
       {/* Top Header */}
       <div>
         <h1 className="text-xl font-bold text-white tracking-wide">Diagnostic Logs</h1>
-        <p className="text-xs text-slate-400">Examine logs from downloads, WireGuard VPN connectivity, and backend tasks.</p>
+        <p className="text-xs text-muted-foreground">Examine logs from downloads, WireGuard VPN connectivity, and backend tasks.</p>
       </div>
 
       {/* Log Console Grid */}

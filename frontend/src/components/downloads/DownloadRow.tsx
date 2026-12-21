@@ -138,7 +138,7 @@ export default function DownloadRow({
         )
       case 'complete':
         return (
-          <Badge className="bg-[#4f46e5]/10 text-indigo-400 border border-[#4f46e5]/20 py-0.5 rounded-lg text-xs font-bold uppercase select-none flex items-center gap-1">
+          <Badge className="bg-primary/10 text-indigo-400 border border-primary/20 py-0.5 rounded-lg text-xs font-bold uppercase select-none flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400" /> Done
           </Badge>
         )
@@ -149,7 +149,7 @@ export default function DownloadRow({
           </Badge>
         )
       default:
-        return <Badge className="bg-slate-500/10 text-slate-400 border border-slate-500/20 py-0.5 rounded-lg text-xs font-bold uppercase select-none">{status}</Badge>
+        return <Badge className="bg-slate-500/10 text-muted-foreground border border-slate-500/20 py-0.5 rounded-lg text-xs font-bold uppercase select-none">{status}</Badge>
     }
   }
 
@@ -157,11 +157,11 @@ export default function DownloadRow({
   const isTransitioning = pauseMutation.isPending || resumeMutation.isPending || removeMutation.isPending
 
   return (
-    <tr className="border-b border-[#222533]/40 hover:bg-[#111625]/20 transition-colors text-slate-300 text-xs">
+    <tr className="border-b border-border hover:bg-muted transition-colors text-foreground text-xs">
       {/* File Icon & Name */}
       <td className="px-6 py-4 font-medium text-slate-100 max-w-[280px]">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-[#111625] border border-[#222533] text-slate-400 shrink-0">
+          <div className="p-2 rounded-xl bg-muted border border-border text-muted-foreground shrink-0">
             <IconComponent className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -173,7 +173,7 @@ export default function DownloadRow({
             >
               {download.name || 'Unnamed download'}
             </button>
-            <span className="text-xs text-slate-400 font-mono block mt-0.5 truncate max-w-[220px]">
+            <span className="text-xs text-muted-foreground font-mono block mt-0.5 truncate max-w-[220px]">
               GID: {download.gid}
             </span>
           </div>
@@ -188,23 +188,23 @@ export default function DownloadRow({
       {/* Progress & Speed */}
       <td className="px-6 py-4 min-w-[180px]">
         <div className="space-y-1">
-          <div className="flex justify-between items-center text-xs text-slate-400">
+          <div className="flex justify-between items-center text-xs text-muted-foreground">
             <span className="font-mono font-bold">{progress.toFixed(1)}%</span>
-            <span className="font-mono font-bold text-slate-400">
+            <span className="font-mono font-bold text-muted-foreground">
               {formatBytes(download.completed_length)}
             </span>
           </div>
-          <Progress value={progress} className="h-1.5 bg-[#121624] rounded-lg [&>div]:bg-gradient-to-r [&>div]:from-[#4f46e5] [&>div]:to-[#7c3aed]" />
+          <Progress value={progress} className="h-1.5 bg-muted rounded-lg [&>div]:bg-gradient-to-r [&>div]:from-[#4f46e5] [&>div]:to-[#7c3aed]" />
         </div>
       </td>
 
       {/* Rates Speed */}
-      <td className="px-6 py-4 font-mono whitespace-nowrap font-bold text-slate-200">
+      <td className="px-6 py-4 font-mono whitespace-nowrap font-bold text-foreground">
         {download.status === 'active' ? formatSpeed(download.download_speed) : '--'}
       </td>
 
       {/* ETA */}
-      <td className="px-6 py-4 font-mono whitespace-nowrap text-slate-400 font-medium">
+      <td className="px-6 py-4 font-mono whitespace-nowrap text-muted-foreground font-medium">
         {download.status === 'active' ? formatDuration(eta) : '--'}
       </td>
 
@@ -262,7 +262,7 @@ export default function DownloadRow({
                 onClick={handleMoveUp}
                 disabled={moveUpTarget === undefined || moveUpTarget < 0 || moveMutation.isPending}
                 title="Move up in queue"
-                className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-400 hover:text-white disabled:opacity-20 cursor-pointer"
+                className="w-8 h-8 rounded-lg hover:bg-accent text-muted-foreground hover:text-white disabled:opacity-20 cursor-pointer"
               >
                 <ArrowUp className="w-4 h-4" />
               </Button>
@@ -272,7 +272,7 @@ export default function DownloadRow({
                 onClick={handleMoveDown}
                 disabled={moveDownTarget === undefined || moveDownTarget < 0 || moveMutation.isPending}
                 title="Move down in queue"
-                className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-400 hover:text-white disabled:opacity-20 cursor-pointer"
+                className="w-8 h-8 rounded-lg hover:bg-accent text-muted-foreground hover:text-white disabled:opacity-20 cursor-pointer"
               >
                 <ArrowDown className="w-4 h-4" />
               </Button>

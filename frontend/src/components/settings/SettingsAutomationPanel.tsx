@@ -164,36 +164,36 @@ export function SettingsAutomationPanel() {
   return (
     <div className="space-y-6">
       {/* Routing Rules */}
-      <Card className="glass border-[#222533] p-6 space-y-4">
+      <Card className="glass border-border p-6 space-y-4">
         <div className="flex items-center gap-2 text-white font-bold text-sm">
           <Route className="w-4 h-4 text-indigo-400" />
           Auto-Routing Rules
         </div>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-muted-foreground">
           Automatically move completed downloads into matching directories (e.g., extension <code>mkv,mp4</code> → <code>/Movies</code>).
         </p>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs">
-          <Input placeholder="Rule name" value={ruleName} onChange={(e) => setRuleName(e.target.value)} className="bg-[#111625]/60 border-[#222533]" />
-          <select value={ruleType} onChange={(e) => setRuleType(e.target.value)} className="h-9 px-2 rounded-lg bg-[#111625]/60 border border-[#222533] text-slate-200">
+          <Input placeholder="Rule name" value={ruleName} onChange={(e) => setRuleName(e.target.value)} className="bg-muted border-border" />
+          <select value={ruleType} onChange={(e) => setRuleType(e.target.value)} className="h-9 px-2 rounded-lg bg-muted border border-border text-foreground">
             <option value="extension">Extension</option>
             <option value="contains">Contains</option>
             <option value="regex">Regex</option>
           </select>
-          <Input placeholder="mkv,mp4 or pattern" value={rulePattern} onChange={(e) => setRulePattern(e.target.value)} className="bg-[#111625]/60 border-[#222533] font-mono" />
+          <Input placeholder="mkv,mp4 or pattern" value={rulePattern} onChange={(e) => setRulePattern(e.target.value)} className="bg-muted border-border font-mono" />
           <div className="flex gap-2">
-            <Input placeholder="/Movies" value={ruleDest} onChange={(e) => setRuleDest(e.target.value)} className="bg-[#111625]/60 border-[#222533] font-mono" />
-            <Button type="button" size="sm" onClick={() => addRule.mutate()} disabled={!ruleName || !rulePattern || !ruleDest} className="bg-primary text-white cursor-pointer shrink-0">
+            <Input placeholder="/Movies" value={ruleDest} onChange={(e) => setRuleDest(e.target.value)} className="bg-muted border-border font-mono" />
+            <Button type="button" size="sm" onClick={() => addRule.mutate()} disabled={!ruleName || !rulePattern || !ruleDest} className="bg-primary text-primary-foreground cursor-pointer shrink-0">
               <Plus className="w-3.5 h-3.5" />
             </Button>
           </div>
         </div>
         {rules.length > 0 && (
-          <div className="divide-y divide-[#222533]/40 text-xs">
+          <div className="divide-y divide-border text-xs">
             {rules.map((r) => (
               <div key={r.id} className="flex items-center justify-between py-2 gap-2">
                 <div className="min-w-0">
-                  <span className="font-semibold text-slate-200">{r.name}</span>
-                  <span className="text-slate-400 ml-2 font-mono">{r.match_type}: {r.pattern} → {r.destination}</span>
+                  <span className="font-semibold text-foreground">{r.name}</span>
+                  <span className="text-muted-foreground ml-2 font-mono">{r.match_type}: {r.pattern} → {r.destination}</span>
                 </div>
                 <button type="button" onClick={() => deleteRule.mutate(r.id)} aria-label={`Delete rule ${r.name}`} className="text-rose-400 hover:text-rose-300 cursor-pointer p-1">
                   <Trash2 className="w-3.5 h-3.5" />
@@ -205,28 +205,28 @@ export function SettingsAutomationPanel() {
       </Card>
 
       {/* RSS Feeds */}
-      <Card className="glass border-[#222533] p-6 space-y-4">
+      <Card className="glass border-border p-6 space-y-4">
         <div className="flex items-center gap-2 text-white font-bold text-sm">
           <Rss className="w-4 h-4 text-indigo-400" />
           RSS / Atom Subscriptions
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
-          <Input placeholder="Feed name" value={feedName} onChange={(e) => setFeedName(e.target.value)} className="bg-[#111625]/60 border-[#222533]" />
-          <Input placeholder="https://example.org/rss.xml" value={feedUrl} onChange={(e) => setFeedUrl(e.target.value)} className="bg-[#111625]/60 border-[#222533] font-mono" />
+          <Input placeholder="Feed name" value={feedName} onChange={(e) => setFeedName(e.target.value)} className="bg-muted border-border" />
+          <Input placeholder="https://example.org/rss.xml" value={feedUrl} onChange={(e) => setFeedUrl(e.target.value)} className="bg-muted border-border font-mono" />
           <div className="flex gap-2">
-            <Input placeholder="Include regex (optional)" value={feedInclude} onChange={(e) => setFeedInclude(e.target.value)} className="bg-[#111625]/60 border-[#222533] font-mono" />
-            <Button type="button" size="sm" onClick={() => addFeed.mutate()} disabled={!feedName || !feedUrl} className="bg-primary text-white cursor-pointer shrink-0">
+            <Input placeholder="Include regex (optional)" value={feedInclude} onChange={(e) => setFeedInclude(e.target.value)} className="bg-muted border-border font-mono" />
+            <Button type="button" size="sm" onClick={() => addFeed.mutate()} disabled={!feedName || !feedUrl} className="bg-primary text-primary-foreground cursor-pointer shrink-0">
               <Plus className="w-3.5 h-3.5" />
             </Button>
           </div>
         </div>
         {feeds.length > 0 && (
-          <div className="divide-y divide-[#222533]/40 text-xs">
+          <div className="divide-y divide-border text-xs">
             {feeds.map((f) => (
               <div key={f.id} className="flex items-center justify-between py-2 gap-2">
                 <div className="min-w-0">
-                  <span className="font-semibold text-slate-200">{f.name}</span>
-                  <span className="text-slate-400 ml-2 font-mono truncate">{f.url}</span>
+                  <span className="font-semibold text-foreground">{f.name}</span>
+                  <span className="text-muted-foreground ml-2 font-mono truncate">{f.url}</span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button type="button" onClick={() => pollFeed.mutate(f.id)} aria-label={`Poll ${f.name}`} className="text-indigo-400 hover:text-white cursor-pointer p-1">
@@ -244,23 +244,23 @@ export function SettingsAutomationPanel() {
 
       {/* Issued API Tokens */}
       {tokens.length > 0 && (
-        <Card className="glass border-[#222533] p-6 space-y-3">
+        <Card className="glass border-border p-6 space-y-3">
           <div className="flex items-center gap-2 text-white font-bold text-sm">
             <KeyRound className="w-4 h-4 text-indigo-400" />
             Issued API Tokens
           </div>
-          <div className="divide-y divide-[#222533]/40 text-xs">
+          <div className="divide-y divide-border text-xs">
             {tokens.map((t) => (
               <div key={t.id} className="flex items-center justify-between py-2 gap-2">
                 <div>
-                  <span className="font-semibold text-slate-200">{t.label}</span>
-                  <span className="text-xs text-slate-400 ml-2">
+                  <span className="font-semibold text-foreground">{t.label}</span>
+                  <span className="text-xs text-muted-foreground ml-2">
                     {t.revoked_at ? 'Revoked' : `Expires ${t.expires_at ? new Date(t.expires_at).toLocaleDateString() : '—'}`}
                     {t.last_used_at ? ` · Last used ${new Date(t.last_used_at).toLocaleDateString()}` : ''}
                   </span>
                 </div>
                 {!t.revoked_at && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => revokeToken.mutate(t.id)} className="h-7 text-xs border-rose-500/30 text-rose-400 cursor-pointer">
+                  <Button type="button" variant="outline" size="sm" onClick={() => revokeToken.mutate(t.id)} className="h-9 px-3 text-sm border-rose-500/30 text-rose-400 cursor-pointer">
                     Revoke
                   </Button>
                 )}
@@ -271,23 +271,23 @@ export function SettingsAutomationPanel() {
       )}
 
       {/* Backup / Restore / Diagnostics */}
-      <Card className="glass border-[#222533] p-6 space-y-3">
+      <Card className="glass border-border p-6 space-y-3">
         <div className="flex items-center gap-2 text-white font-bold text-sm">
           <FileJson className="w-4 h-4 text-indigo-400" />
           Backup, Restore & Diagnostics
         </div>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-muted-foreground">
           Exports omit secrets (API tokens, RPC secret, webhook token, WireGuard keys).
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => downloadJson('/automation/settings-export', 'download-gateway-backup.json')} className="border-[#222533] text-xs rounded-xl gap-1.5 cursor-pointer">
+          <Button type="button" variant="outline" size="sm" onClick={() => downloadJson('/automation/settings-export', 'download-gateway-backup.json')} className="border-border text-xs rounded-xl gap-1.5 cursor-pointer">
             <Download className="w-3.5 h-3.5" /> Export Backup
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => importInputRef.current?.click()} className="border-[#222533] text-xs rounded-xl gap-1.5 cursor-pointer">
+          <Button type="button" variant="outline" size="sm" onClick={() => importInputRef.current?.click()} className="border-border text-xs rounded-xl gap-1.5 cursor-pointer">
             <Upload className="w-3.5 h-3.5" /> Import Backup
           </Button>
           <input ref={importInputRef} type="file" accept=".json,application/json" onChange={handleImport} className="hidden" />
-          <Button type="button" variant="outline" size="sm" onClick={() => downloadJson('/automation/diagnostics', 'download-gateway-diagnostics.json')} className="border-[#222533] text-xs rounded-xl gap-1.5 cursor-pointer">
+          <Button type="button" variant="outline" size="sm" onClick={() => downloadJson('/automation/diagnostics', 'download-gateway-diagnostics.json')} className="border-border text-xs rounded-xl gap-1.5 cursor-pointer">
             <Download className="w-3.5 h-3.5" /> Diagnostics Bundle
           </Button>
         </div>

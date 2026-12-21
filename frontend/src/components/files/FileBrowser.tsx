@@ -282,8 +282,8 @@ export default function FileBrowser() {
   const renderBreadcrumbs = () => {
     const parts = currentPath.split('/').filter(Boolean)
     return (
-      <div className="flex items-center gap-1 text-xs text-slate-400 font-medium select-none bg-[#111625]/40 py-2.5 px-4 rounded-xl border border-[#222533]/30 overflow-x-auto">
-        <button type="button" onClick={() => navigateTo('')} className="flex items-center gap-1 text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0">
+      <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium select-none bg-muted py-2.5 px-4 rounded-xl border border-border overflow-x-auto">
+        <button type="button" onClick={() => navigateTo('')} className="flex items-center gap-1 text-muted-foreground hover:text-white transition-colors cursor-pointer shrink-0">
           <Home className="w-4 h-4" />
           <span>Root</span>
         </button>
@@ -291,8 +291,8 @@ export default function FileBrowser() {
           const path = parts.slice(0, index + 1).join('/')
           return (
             <div key={path} className="flex items-center gap-1 shrink-0">
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-              <button type="button" onClick={() => navigateTo(path)} className="hover:text-white transition-colors cursor-pointer font-semibold text-slate-300">
+              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+              <button type="button" onClick={() => navigateTo(path)} className="hover:text-white transition-colors cursor-pointer font-semibold text-foreground">
                 {p}
               </button>
             </div>
@@ -305,26 +305,26 @@ export default function FileBrowser() {
   const maxEntrySize = Math.max(1, ...sizes.map((s) => s.size))
 
   return (
-    <Card className="glass border-[#222533] w-full flex flex-col h-full">
+    <Card className="glass border-border w-full flex flex-col h-full">
       {confirmDialog}
 
-      <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b border-[#222533]/50 pb-4">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div>
           <CardTitle className="text-white font-bold text-base tracking-wide flex items-center gap-2">
             <HardDrive className="w-5 h-5 text-indigo-400" />
             File Sandbox
           </CardTitle>
-          <CardDescription className="text-xs text-slate-400">
+          <CardDescription className="text-xs text-muted-foreground">
             Browse, preview, extract, move, and download items under {displayRoot}
           </CardDescription>
         </div>
         <div className="flex flex-wrap gap-2">
           {currentPath && (
-            <Button variant="outline" size="sm" onClick={navigateUp} className="border-[#222533] text-slate-300 rounded-xl gap-1.5 cursor-pointer text-xs">
+            <Button variant="outline" size="sm" onClick={navigateUp} className="border-border text-foreground rounded-xl gap-1.5 cursor-pointer text-xs">
               <ArrowLeft className="w-4 h-4" /> Back
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={() => setShowSizes((s) => !s)} className="border-[#222533] text-slate-300 rounded-xl gap-1.5 cursor-pointer text-xs">
+          <Button variant="outline" size="sm" onClick={() => setShowSizes((s) => !s)} className="border-border text-foreground rounded-xl gap-1.5 cursor-pointer text-xs">
             <PieChart className="w-4 h-4" /> Sizes
           </Button>
           <Button onClick={() => setMkdirOpen(true)} className="bg-primary hover:bg-primary/90 text-white font-semibold text-xs rounded-xl gap-1.5 cursor-pointer">
@@ -349,7 +349,7 @@ export default function FileBrowser() {
                   className={`px-3 py-1.5 rounded-xl text-xs font-mono font-semibold border transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-primary/20 text-indigo-300 border-primary/40'
-                      : 'bg-[#111625]/40 text-slate-400 border-[#222533]/50 hover:text-white'
+                      : 'bg-muted text-muted-foreground border-border hover:text-white'
                   }`}
                 >
                   {root}
@@ -365,29 +365,29 @@ export default function FileBrowser() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 flex-1">
             <div className="relative max-w-xs w-full">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 placeholder="Filter files..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 bg-[#111625]/60 border-[#222533] text-xs rounded-xl"
+                className="pl-9 bg-muted border-border text-xs rounded-xl"
               />
             </div>
             <select
               aria-label="Sort files"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'name' | 'size' | 'modified')}
-              className="h-9 px-3 rounded-xl bg-[#111625]/60 border border-[#222533] text-xs text-slate-200"
+              className="h-9 px-3 rounded-xl bg-muted border border-border text-xs text-foreground"
             >
               <option value="name">Sort: Name</option>
               <option value="size">Sort: Size</option>
               <option value="modified">Sort: Date</option>
             </select>
-            <div className="flex items-center bg-[#111625]/60 border border-[#222533] rounded-xl p-0.5">
-              <button type="button" aria-label="List view" onClick={() => setViewMode('list')} className={`p-1.5 rounded-lg cursor-pointer ${viewMode === 'list' ? 'bg-primary text-white' : 'text-slate-400'}`}>
+            <div className="flex items-center bg-muted border border-border rounded-xl p-0.5">
+              <button type="button" aria-label="List view" onClick={() => setViewMode('list')} className={`p-1.5 rounded-lg cursor-pointer ${viewMode === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
                 <List className="w-3.5 h-3.5" />
               </button>
-              <button type="button" aria-label="Grid view" onClick={() => setViewMode('grid')} className={`p-1.5 rounded-lg cursor-pointer ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-slate-400'}`}>
+              <button type="button" aria-label="Grid view" onClick={() => setViewMode('grid')} className={`p-1.5 rounded-lg cursor-pointer ${viewMode === 'grid' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
                 <LayoutGrid className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -395,8 +395,8 @@ export default function FileBrowser() {
 
           {selectedPaths.size > 0 && (
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-400">{selectedPaths.size} selected</span>
-              <Button variant="outline" size="sm" onClick={() => openMoveDialog(Array.from(selectedPaths))} className="border-[#222533] text-slate-200 rounded-xl gap-1 cursor-pointer">
+              <span className="text-muted-foreground">{selectedPaths.size} selected</span>
+              <Button variant="outline" size="sm" onClick={() => openMoveDialog(Array.from(selectedPaths))} className="border-border text-foreground rounded-xl gap-1 cursor-pointer">
                 <FolderInput className="w-3.5 h-3.5" /> Move
               </Button>
               <Button variant="outline" size="sm" onClick={handleBulkDelete} className="border-rose-500/30 text-rose-400 rounded-xl gap-1 cursor-pointer">
@@ -408,13 +408,13 @@ export default function FileBrowser() {
 
         {/* Storage sizes breakdown */}
         {showSizes && sizes.length > 0 && (
-          <div className="border border-[#222533]/50 rounded-2xl p-4 bg-[#0c101d]/50 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Largest Entries Here</p>
+          <div className="border border-border rounded-2xl p-4 bg-card space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Largest Entries Here</p>
             {sizes.slice(0, 8).map((s) => (
               <div key={s.path} className="space-y-1">
                 <div className="flex justify-between text-xs font-mono">
-                  <span className="truncate text-slate-200">{s.name}</span>
-                  <span className="text-slate-400 shrink-0">{formatBytes(s.size)}</span>
+                  <span className="truncate text-foreground">{s.name}</span>
+                  <span className="text-muted-foreground shrink-0">{formatBytes(s.size)}</span>
                 </div>
                 <Progress value={(s.size / maxEntrySize) * 100} className="h-1" />
               </div>
@@ -423,25 +423,25 @@ export default function FileBrowser() {
         )}
 
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-24 text-xs text-slate-400 font-semibold h-60">
+          <div className="flex flex-col items-center justify-center py-24 text-xs text-muted-foreground font-semibold h-60">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-3" />
             Reading sandbox path...
           </div>
         ) : filteredFiles.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center text-slate-400 h-60 border border-dashed border-[#222533]/50 rounded-2xl">
-            <Inbox className="w-10 h-10 text-slate-400 mb-2 stroke-[1.2]" />
-            <p className="text-sm font-semibold text-slate-400">Empty directory</p>
+          <div className="flex flex-col items-center justify-center py-20 text-center text-muted-foreground h-60 border border-dashed border-border rounded-2xl">
+            <Inbox className="w-10 h-10 text-muted-foreground mb-2 stroke-[1.2]" />
+            <p className="text-sm font-semibold text-muted-foreground">Empty directory</p>
             <p className="text-xs max-w-[200px] mt-1">No files or folders match here.</p>
           </div>
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             {filteredFiles.map((file) => (
-              <div key={file.path} className="rounded-2xl border border-[#222533]/50 bg-[#111625]/40 p-3 flex flex-col gap-2">
+              <div key={file.path} className="rounded-2xl border border-border bg-muted p-3 flex flex-col gap-2">
                 <div className="flex items-start justify-between">
                   <input type="checkbox" checked={selectedPaths.has(file.path)} onChange={() => toggleSelected(file.path)} aria-label={`Select ${file.name}`} />
                   <div className="flex gap-1">
                     {!file.is_dir && (
-                      <button type="button" onClick={() => handleDownload(file)} aria-label={`Download ${file.name}`} className="text-slate-400 hover:text-white cursor-pointer">
+                      <button type="button" onClick={() => handleDownload(file)} aria-label={`Download ${file.name}`} className="text-muted-foreground hover:text-white cursor-pointer">
                         <Download className="w-3.5 h-3.5" />
                       </button>
                     )}
@@ -455,18 +455,18 @@ export default function FileBrowser() {
                   onClick={() => (file.is_dir ? navigateTo(file.path) : handlePreview(file))}
                   className="flex flex-col items-center text-center gap-2 py-2 cursor-pointer"
                 >
-                  {file.is_dir ? <Folder className="w-8 h-8 text-indigo-400 fill-indigo-500/20" /> : <File className="w-8 h-8 text-slate-400" />}
-                  <span className="text-xs font-medium text-slate-200 truncate w-full" title={file.name}>{file.name}</span>
-                  <span className="text-xs font-mono text-slate-400">{file.is_dir ? `${file.children_count ?? 0} items` : formatBytes(file.size ?? 0)}</span>
+                  {file.is_dir ? <Folder className="w-8 h-8 text-indigo-400 fill-indigo-500/20" /> : <File className="w-8 h-8 text-muted-foreground" />}
+                  <span className="text-xs font-medium text-foreground truncate w-full" title={file.name}>{file.name}</span>
+                  <span className="text-xs font-mono text-muted-foreground">{file.is_dir ? `${file.children_count ?? 0} items` : formatBytes(file.size ?? 0)}</span>
                 </button>
               </div>
             ))}
           </div>
         ) : (
-          <div className="border border-[#222533]/30 rounded-2xl overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs text-slate-300">
+          <div className="border border-border rounded-2xl overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs text-foreground">
               <thead>
-                <tr className="border-b border-[#222533]/50 bg-[#0c101d]/60 text-slate-400 text-xs font-bold uppercase tracking-wider select-none">
+                <tr className="border-b border-border bg-card text-muted-foreground text-xs font-bold uppercase tracking-wider select-none">
                   <th className="px-4 py-4 w-8"></th>
                   <th className="px-4 py-4">Name</th>
                   <th className="px-4 py-4">Size</th>
@@ -474,36 +474,36 @@ export default function FileBrowser() {
                   <th className="px-4 py-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#222533]/30 bg-transparent">
+              <tbody className="divide-y divide-border bg-transparent">
                 {filteredFiles.map((file) => (
-                  <tr key={file.path} className="hover:bg-[#111625]/20 transition-colors">
+                  <tr key={file.path} className="hover:bg-muted transition-colors">
                     <td className="px-4 py-3.5">
                       <input type="checkbox" checked={selectedPaths.has(file.path)} onChange={() => toggleSelected(file.path)} aria-label={`Select ${file.name}`} />
                     </td>
                     <td className="px-4 py-3.5 font-medium max-w-[320px]">
                       {file.is_dir ? (
                         <button onClick={() => navigateTo(file.path)} className="flex items-center gap-3 text-indigo-300 hover:text-white font-semibold text-left cursor-pointer w-full">
-                          <div className="p-2 rounded-xl bg-[#111625] border border-[#222533] text-indigo-400">
+                          <div className="p-2 rounded-xl bg-muted border border-border text-indigo-400">
                             <Folder className="w-4 h-4 fill-indigo-500/20" />
                           </div>
                           <span className="truncate">{file.name}</span>
                         </button>
                       ) : (
                         <button onClick={() => handlePreview(file)} className="flex items-center gap-3 text-slate-100 hover:text-indigo-300 text-left cursor-pointer w-full">
-                          <div className="p-2 rounded-xl bg-[#111625] border border-[#222533] text-slate-400">
+                          <div className="p-2 rounded-xl bg-muted border border-border text-muted-foreground">
                             <File className="w-4 h-4" />
                           </div>
                           <span className="truncate">{file.name}</span>
                         </button>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 font-mono font-medium text-slate-400 whitespace-nowrap">
+                    <td className="px-4 py-3.5 font-mono font-medium text-muted-foreground whitespace-nowrap">
                       {file.is_dir ? `${file.children_count ?? 0} items` : formatBytes(file.size ?? 0)}
                     </td>
-                    <td className="px-4 py-3.5 text-slate-400 font-medium whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-muted-foreground font-medium whitespace-nowrap">
                       {file.modified ? (
                         <span className="flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
+                          <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                           {new Date(file.modified).toLocaleDateString()}
                         </span>
                       ) : '--'}
@@ -511,21 +511,21 @@ export default function FileBrowser() {
                     <td className="px-4 py-3.5 text-right whitespace-nowrap">
                       <div className="flex items-center gap-1 justify-end">
                         {!file.is_dir && canPreview(file.name) && (
-                          <Button variant="ghost" size="icon" aria-label={`Preview ${file.name}`} title="Preview" onClick={() => handlePreview(file)} className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-400 hover:text-white cursor-pointer">
+                          <Button variant="ghost" size="icon" aria-label={`Preview ${file.name}`} title="Preview" onClick={() => handlePreview(file)} className="w-8 h-8 rounded-lg hover:bg-accent text-muted-foreground hover:text-white cursor-pointer">
                             <Eye className="w-3.5 h-3.5" />
                           </Button>
                         )}
                         {!file.is_dir && (
-                          <Button variant="ghost" size="icon" aria-label={`Download ${file.name}`} title="Download" onClick={() => handleDownload(file)} className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-400 hover:text-white cursor-pointer">
+                          <Button variant="ghost" size="icon" aria-label={`Download ${file.name}`} title="Download" onClick={() => handleDownload(file)} className="w-8 h-8 rounded-lg hover:bg-accent text-muted-foreground hover:text-white cursor-pointer">
                             <Download className="w-3.5 h-3.5" />
                           </Button>
                         )}
                         {!file.is_dir && ARCHIVE_RE.test(file.name) && (
-                          <Button variant="ghost" size="icon" aria-label={`Extract ${file.name}`} title="Extract archive" onClick={() => extractMutation.mutate(file)} className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-indigo-400 cursor-pointer">
+                          <Button variant="ghost" size="icon" aria-label={`Extract ${file.name}`} title="Extract archive" onClick={() => extractMutation.mutate(file)} className="w-8 h-8 rounded-lg hover:bg-accent text-indigo-400 cursor-pointer">
                             <Archive className="w-3.5 h-3.5" />
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon" aria-label={`Move ${file.name}`} title="Move" onClick={() => openMoveDialog([file.path])} className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-400 hover:text-white cursor-pointer">
+                        <Button variant="ghost" size="icon" aria-label={`Move ${file.name}`} title="Move" onClick={() => openMoveDialog([file.path])} className="w-8 h-8 rounded-lg hover:bg-accent text-muted-foreground hover:text-white cursor-pointer">
                           <FolderInput className="w-3.5 h-3.5" />
                         </Button>
                         <Button
@@ -538,7 +538,7 @@ export default function FileBrowser() {
                             setRenameInput(file.name)
                             setRenameOpen(true)
                           }}
-                          className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-400 hover:text-white cursor-pointer"
+                          className="w-8 h-8 rounded-lg hover:bg-accent text-muted-foreground hover:text-white cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </Button>
@@ -557,20 +557,20 @@ export default function FileBrowser() {
 
       {/* New Folder Modal */}
       <Dialog open={mkdirOpen} onOpenChange={setMkdirOpen}>
-        <DialogContent className="glass border-[#222533] sm:max-w-md text-slate-300">
+        <DialogContent className="glass border-border sm:max-w-md text-foreground">
           <form onSubmit={handleMkdir}>
             <DialogHeader>
               <DialogTitle className="text-white font-bold flex items-center gap-2">
                 <FolderPlus className="w-5 h-5 text-indigo-400" /> Create New Folder
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-400">Create inside {currentPath || displayRoot}.</DialogDescription>
+              <DialogDescription className="text-xs text-muted-foreground">Create inside {currentPath || displayRoot}.</DialogDescription>
             </DialogHeader>
             <div className="py-4">
-              <Input placeholder="Folder name" value={newDirName} onChange={(e) => setNewDirName(e.target.value)} required className="bg-[#111625]/60 border-[#222533] text-xs" />
+              <Input placeholder="Folder name" value={newDirName} onChange={(e) => setNewDirName(e.target.value)} required className="bg-muted border-border text-xs" />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setMkdirOpen(false)} className="border-[#222533] text-xs cursor-pointer">Cancel</Button>
-              <Button type="submit" className="bg-primary text-white text-xs cursor-pointer">Create</Button>
+              <Button type="button" variant="outline" onClick={() => setMkdirOpen(false)} className="border-border text-xs cursor-pointer">Cancel</Button>
+              <Button type="submit" className="bg-primary text-primary-foreground text-xs cursor-pointer">Create</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -578,7 +578,7 @@ export default function FileBrowser() {
 
       {/* Rename Modal */}
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
-        <DialogContent className="glass border-[#222533] sm:max-w-md text-slate-300">
+        <DialogContent className="glass border-border sm:max-w-md text-foreground">
           <form onSubmit={handleRename}>
             <DialogHeader>
               <DialogTitle className="text-white font-bold flex items-center gap-2">
@@ -586,11 +586,11 @@ export default function FileBrowser() {
               </DialogTitle>
             </DialogHeader>
             <div className="py-4">
-              <Input placeholder="New name" value={renameInput} onChange={(e) => setRenameInput(e.target.value)} required className="bg-[#111625]/60 border-[#222533] text-xs" />
+              <Input placeholder="New name" value={renameInput} onChange={(e) => setRenameInput(e.target.value)} required className="bg-muted border-border text-xs" />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setRenameOpen(false)} className="border-[#222533] text-xs cursor-pointer">Cancel</Button>
-              <Button type="submit" className="bg-primary text-white text-xs cursor-pointer">Rename</Button>
+              <Button type="button" variant="outline" onClick={() => setRenameOpen(false)} className="border-border text-xs cursor-pointer">Cancel</Button>
+              <Button type="submit" className="bg-primary text-primary-foreground text-xs cursor-pointer">Rename</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -598,13 +598,13 @@ export default function FileBrowser() {
 
       {/* Move Modal (supports cross-root moves) */}
       <Dialog open={moveOpen} onOpenChange={setMoveOpen}>
-        <DialogContent className="glass border-[#222533] sm:max-w-md text-slate-300">
+        <DialogContent className="glass border-border sm:max-w-md text-foreground">
           <form onSubmit={handleMoveSubmit}>
             <DialogHeader>
               <DialogTitle className="text-white font-bold flex items-center gap-2">
                 <FolderInput className="w-5 h-5 text-indigo-400" /> Move {moveSources.length} item(s)
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-400">
+              <DialogDescription className="text-xs text-muted-foreground">
                 Choose a target root and optional subfolder (relative path).
               </DialogDescription>
             </DialogHeader>
@@ -612,7 +612,7 @@ export default function FileBrowser() {
               <select
                 value={moveDestRoot}
                 onChange={(e) => setMoveDestRoot(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-[#111625]/60 border border-[#222533] text-slate-200 font-mono"
+                className="w-full h-10 px-3 rounded-xl bg-muted border border-border text-foreground font-mono"
               >
                 {roots.map((r) => (
                   <option key={r} value={r}>{r}</option>
@@ -622,12 +622,12 @@ export default function FileBrowser() {
                 placeholder="Subfolder path (leave blank for root)"
                 value={moveDestPath}
                 onChange={(e) => setMoveDestPath(e.target.value)}
-                className="bg-[#111625]/60 border-[#222533] font-mono text-xs"
+                className="bg-muted border-border font-mono text-xs"
               />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setMoveOpen(false)} className="border-[#222533] text-xs cursor-pointer">Cancel</Button>
-              <Button type="submit" className="bg-primary text-white text-xs cursor-pointer">Move</Button>
+              <Button type="button" variant="outline" onClick={() => setMoveOpen(false)} className="border-border text-xs cursor-pointer">Cancel</Button>
+              <Button type="submit" className="bg-primary text-primary-foreground text-xs cursor-pointer">Move</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -635,7 +635,7 @@ export default function FileBrowser() {
 
       {/* Preview Modal */}
       <Dialog open={Boolean(previewFile)} onOpenChange={(o) => !o && closePreview()}>
-        <DialogContent className="glass border-[#222533] sm:max-w-3xl text-slate-200">
+        <DialogContent className="glass border-border sm:max-w-3xl text-foreground">
           <DialogHeader>
             <DialogTitle className="text-white font-bold truncate">{previewFile?.name}</DialogTitle>
           </DialogHeader>
@@ -649,7 +649,7 @@ export default function FileBrowser() {
             <audio src={previewFile.url} controls className="w-full my-6" />
           )}
           {previewFile?.kind === 'text' && (
-            <pre className="max-h-[65vh] overflow-auto bg-[#0c101d] p-4 rounded-xl text-xs font-mono text-slate-200 whitespace-pre-wrap">
+            <pre className="max-h-[65vh] overflow-auto bg-card p-4 rounded-xl text-xs font-mono text-foreground whitespace-pre-wrap">
               {previewFile.text}
             </pre>
           )}

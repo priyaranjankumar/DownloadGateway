@@ -56,39 +56,39 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
   }
 
   return (
-    <header className="header-root flex items-center justify-between px-6 h-16 z-30 w-full">
+    <header className="header-root flex items-center justify-between px-6 lg:px-8 h-[4.5rem] z-30 w-full gap-4">
       {/* Left: Title */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 min-w-0">
         <Button
           variant="ghost"
           size="icon"
           aria-label="Open navigation menu"
-          className="md:hidden w-9 h-9 rounded-xl text-white/50 hover:text-white hover:bg-white/[0.07]"
+          className="md:hidden w-10 h-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent"
           onClick={onMenuToggle}
         >
           <Menu className="w-5 h-5" />
         </Button>
 
-        <div className="hidden md:block">
-          <h2 className="text-base font-bold leading-none" style={{ color: 'oklch(0.96 0.010 255)' }}>
+        <div className="hidden md:block min-w-0">
+          <h2 className="text-xl font-bold leading-tight text-foreground truncate">
             {page.title}
           </h2>
-          <p className="text-xs mt-0.5 font-medium" style={{ color: 'oklch(0.45 0.04 255)' }}>
+          <p className="text-sm text-muted-foreground truncate">
             {page.subtitle}
           </p>
         </div>
       </div>
 
       {/* Right: Quick actions + Status Chips + Profile */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5 shrink-0">
         <button
           type="button"
           onClick={onOpenPalette}
           title="Command Palette (Ctrl+K)"
-          className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white bg-white/[0.04] border border-white/[0.08] cursor-pointer transition-colors"
+          className="hidden sm:flex items-center gap-2 h-10 px-3 rounded-lg text-sm text-muted-foreground hover:text-foreground bg-secondary border border-border cursor-pointer transition-colors"
         >
-          <Search className="w-3.5 h-3.5" />
-          <kbd className="text-xs font-mono opacity-70">⌘K</kbd>
+          <Search className="w-4 h-4" />
+          <kbd className="text-xs font-mono">⌘K</kbd>
         </button>
 
         <button
@@ -96,41 +96,26 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
           onClick={() => navigate(`${ROUTES.DOWNLOADS}?new=1`)}
           title="Add download (n)"
           aria-label="Add download"
-          className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/15 text-indigo-300 border border-primary/30 hover:bg-primary/25 cursor-pointer transition-colors"
+          className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/15 text-primary border border-primary/40 hover:bg-primary/25 cursor-pointer transition-colors"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-5 h-5" />
         </button>
 
         {sys && (
-          <div
-            className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
-            style={{
-              background: 'oklch(0.16 0.025 260 / 0.70)',
-              border: '1px solid oklch(0.28 0.04 260 / 0.45)',
-              color: 'oklch(0.72 0.14 300)',
-            }}
-          >
-            <Cpu className="w-3.5 h-3.5" />
+          <div className="hidden lg:flex items-center gap-2 h-10 px-3 rounded-lg text-sm font-medium bg-secondary border border-border text-foreground">
+            <Cpu className="w-4 h-4 text-primary" />
             <span className="font-mono tabular-nums">{sys.cpu_percent?.toFixed(0) ?? '—'}%</span>
           </div>
         )}
 
-        {/* Clickable Public IP chip (click to copy, Shift-click or refresh icon to re-check) */}
-        <div
-          className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium"
-          style={{
-            background: 'oklch(0.14 0.020 255 / 0.65)',
-            border: '1px solid oklch(0.26 0.04 255 / 0.45)',
-            color: 'oklch(0.62 0.04 255)',
-          }}
-        >
-          <Globe className="w-3.5 h-3.5" style={{ color: 'oklch(0.50 0.04 255)' }} />
+        {/* Clickable Public IP chip */}
+        <div className="hidden sm:flex items-center gap-2 h-10 px-3 rounded-lg text-sm font-medium bg-secondary border border-border text-foreground">
+          <Globe className="w-4 h-4 text-muted-foreground shrink-0" />
           <button
             type="button"
             onClick={handleCopyIP}
             title="Click to copy public IP"
-            className="font-mono tabular-nums cursor-pointer hover:text-white transition-colors"
-            style={{ color: 'oklch(0.82 0.015 255)' }}
+            className="font-mono tabular-nums cursor-pointer hover:text-primary transition-colors"
           >
             {ipInfo?.ip ?? '—'}
           </button>
@@ -139,9 +124,9 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
             onClick={() => refreshIP.mutate()}
             aria-label="Refresh public IP"
             title="Refresh public IP"
-            className="text-slate-400 hover:text-white cursor-pointer"
+            className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
           >
-            <RefreshCw className={`w-3 h-3 ${refreshIP.isPending ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshIP.isPending ? 'animate-spin' : ''}`} />
           </button>
         </div>
 
@@ -151,9 +136,9 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
             type="button"
             onClick={() => navigate(ROUTES.VPN)}
             title="Kill Switch is active"
-            className="hidden md:flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-amber-500/10 border border-amber-500/30 text-amber-300 cursor-pointer"
+            className="hidden md:flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-bold bg-amber-500/15 border border-amber-500/40 text-amber-400 cursor-pointer"
           >
-            <ShieldCheck className="w-3 h-3" />
+            <ShieldCheck className="w-4 h-4" />
             KS
           </button>
         )}
@@ -163,30 +148,20 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
           type="button"
           onClick={() => navigate(ROUTES.VPN)}
           title="Open VPN Manager"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold select-none cursor-pointer"
-          style={
+          className={`flex items-center gap-2 h-10 px-3.5 rounded-lg text-sm font-semibold select-none cursor-pointer border transition-colors ${
             vpn?.connected
-              ? {
-                  background: 'oklch(0.68 0.17 155 / 0.10)',
-                  border: '1px solid oklch(0.68 0.17 155 / 0.28)',
-                  color: 'oklch(0.72 0.17 155)',
-                }
-              : {
-                  background: 'oklch(0.58 0.22 22 / 0.10)',
-                  border: '1px solid oklch(0.58 0.22 22 / 0.28)',
-                  color: 'oklch(0.65 0.20 22)',
-                  animation: 'pulse 2s cubic-bezier(0.4,0,0.6,1) infinite',
-                }
-          }
+              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/20'
+              : 'bg-rose-500/15 border-rose-500/40 text-rose-400 hover:bg-rose-500/20'
+          }`}
         >
           {vpn?.connected ? (
             <>
-              <Shield className="w-3.5 h-3.5" />
+              <Shield className="w-4 h-4" />
               <span className="hidden sm:inline">Secure</span>
             </>
           ) : (
             <>
-              <ShieldAlert className="w-3.5 h-3.5" />
+              <ShieldAlert className="w-4 h-4" />
               <span className="hidden sm:inline">Exposed</span>
             </>
           )}
@@ -200,35 +175,24 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
                 variant="ghost"
                 size="icon"
                 aria-label="Account menu"
-                className="w-9 h-9 rounded-xl cursor-pointer"
-                style={{
-                  background: 'oklch(0.15 0.020 260 / 0.65)',
-                  border: '1px solid oklch(0.26 0.04 255 / 0.45)',
-                  color: 'oklch(0.65 0.04 255)',
-                }}
+                className="w-10 h-10 rounded-lg bg-secondary border border-border text-foreground hover:bg-accent cursor-pointer"
               />
             }
           >
-            <span className="text-xs font-bold uppercase" style={{ color: 'oklch(0.78 0.15 270)' }}>
+            <span className="text-sm font-bold uppercase text-primary">
               {(user?.username ?? 'A')[0]}
             </span>
           </DropdownMenuTrigger>
 
-          <DropdownMenuContent align="end" className="w-52 glass-popover" style={{ minWidth: '13rem' }}>
+          <DropdownMenuContent align="end" className="w-56 glass-popover">
             <DropdownMenuLabel>
-              <div className="flex items-center gap-2.5 py-1">
-                <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold uppercase shrink-0"
-                  style={{
-                    background: 'linear-gradient(135deg, oklch(0.56 0.24 270), oklch(0.54 0.22 300))',
-                    color: '#fff',
-                  }}
-                >
+              <div className="flex items-center gap-3 py-1">
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold uppercase shrink-0 bg-primary text-primary-foreground">
                   {(user?.username ?? 'A')[0]}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white truncate">{user?.username ?? 'Administrator'}</p>
-                  <p className="text-xs" style={{ color: 'oklch(0.48 0.04 255)' }}>System Admin</p>
+                  <p className="text-sm font-semibold text-foreground truncate">{user?.username ?? 'Administrator'}</p>
+                  <p className="text-xs text-muted-foreground">System Admin</p>
                 </div>
               </div>
             </DropdownMenuLabel>
@@ -237,8 +201,7 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
 
             <DropdownMenuItem
               onClick={() => navigate(ROUTES.SETTINGS)}
-              className="cursor-pointer text-sm py-2.5 gap-2 rounded-lg"
-              style={{ color: 'oklch(0.78 0.03 255)' }}
+              className="cursor-pointer text-sm py-2.5 gap-2.5 rounded-lg text-foreground"
             >
               <User className="w-4 h-4" />
               Account Settings
@@ -248,8 +211,7 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
 
             <DropdownMenuItem
               onClick={logout}
-              className="cursor-pointer text-sm py-2.5 gap-2 rounded-lg font-semibold"
-              style={{ color: 'oklch(0.65 0.22 22)' }}
+              className="cursor-pointer text-sm py-2.5 gap-2.5 rounded-lg font-semibold text-rose-400"
             >
               <LogOut className="w-4 h-4" />
               Sign Out

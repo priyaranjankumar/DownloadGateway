@@ -289,34 +289,34 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
     <>
     {confirmDialog}
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button className="bg-[#4f46e5] hover:bg-[#4338ca] text-white font-semibold text-xs rounded-xl py-4.5 px-4 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 gap-1.5 cursor-pointer" />}>
+      <DialogTrigger render={<Button className="bg-primary hover:brightness-110 text-primary-foreground font-semibold text-xs rounded-xl py-4.5 px-4 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 gap-1.5 cursor-pointer" />}>
         <Plus className="w-4 h-4" />
         Add Task
       </DialogTrigger>
-      <DialogContent className="glass border-[#222533] sm:max-w-lg text-slate-300">
+      <DialogContent className="glass border-border sm:max-w-lg text-foreground">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle className="text-white font-bold flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-indigo-400" />
               Add New Download Task
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-400">
+            <DialogDescription className="text-xs text-muted-foreground">
               Submit HTTP/FTP links, magnet URIs, or upload .torrent files directly.
             </DialogDescription>
           </DialogHeader>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="py-4 space-y-4">
-            <TabsList className="bg-[#111625]/60 border border-[#222533] rounded-xl p-1 h-auto w-full grid grid-cols-2">
+            <TabsList className="bg-muted border border-border rounded-xl p-1 h-auto w-full grid grid-cols-2">
               <TabsTrigger
                 value="uris"
-                className="rounded-lg py-2 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none"
+                className="rounded-lg py-2 text-xs font-semibold data-active:bg-primary data-active:text-primary-foreground focus:outline-none"
               >
                 <LinkIcon className="w-4 h-4 mr-1.5" />
                 URL / Magnet Links
               </TabsTrigger>
               <TabsTrigger
                 value="torrent"
-                className="rounded-lg py-2 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none"
+                className="rounded-lg py-2 text-xs font-semibold data-active:bg-primary data-active:text-primary-foreground focus:outline-none"
               >
                 <FileUp className="w-4 h-4 mr-1.5" />
                 Torrent Upload
@@ -324,19 +324,19 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
             </TabsList>
 
             <TabsContent value="uris" className="space-y-3">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+              <label className="text-sm font-medium text-foreground block">
                 Resource URLs (one per line)
               </label>
               <textarea
                 placeholder="https://example.com/file.zip&#10;magnet:?xt=urn:btih:..."
                 value={urisInput}
                 onChange={(e) => setUrisInput(e.target.value)}
-                className="w-full min-h-[120px] bg-[#111625]/60 border border-[#222533] rounded-xl p-3 text-slate-200 text-xs font-mono focus:ring-1 focus:ring-[#4f46e5] focus:outline-none resize-none placeholder:text-slate-700"
+                className="w-full min-h-[120px] bg-muted border border-border rounded-xl p-3 text-foreground text-xs font-mono focus:ring-1 focus:ring-primary focus:outline-none resize-none placeholder:text-slate-700"
               />
               <div className="flex items-center justify-between gap-3 pt-1">
                 <div>
-                  <p className="text-xs font-semibold text-slate-300">Each line is a separate download</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs font-semibold text-foreground">Each line is a separate download</p>
+                  <p className="text-xs text-muted-foreground">
                     {separateLines
                       ? 'Lines are queued one by one in order.'
                       : 'Lines are treated as mirrors for a single download.'}
@@ -345,24 +345,24 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
                 <Switch
                   checked={separateLines}
                   onCheckedChange={setSeparateLines}
-                  className="data-checked:bg-[#4f46e5] data-unchecked:bg-[#222533] cursor-pointer"
+                  className="data-checked:bg-primary data-unchecked:bg-secondary cursor-pointer"
                 />
               </div>
             </TabsContent>
 
             <TabsContent value="torrent" className="space-y-3">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+              <label className="text-sm font-medium text-foreground block">
                 Torrent File (.torrent)
               </label>
               <div
-                className="border-2 border-dashed border-[#222533] hover:border-[#4f46e5]/40 rounded-2xl p-6 text-center cursor-pointer bg-[#111625]/30 hover:bg-[#111625]/60 transition-colors flex flex-col items-center justify-center space-y-2"
+                className="border-2 border-dashed border-border hover:border-primary/40 rounded-2xl p-6 text-center cursor-pointer bg-muted hover:bg-muted transition-colors flex flex-col items-center justify-center space-y-2"
                 onClick={() => fileInputRef.current?.click()}
               >
-                <FileUp className="w-8 h-8 text-slate-400" />
-                <p className="text-xs text-slate-300 font-semibold">
+                <FileUp className="w-8 h-8 text-muted-foreground" />
+                <p className="text-xs text-foreground font-semibold">
                   {torrentName || 'Click to select or drop a torrent file here'}
                 </p>
-                <p className="text-xs text-slate-400">Supports .torrent binary file format</p>
+                <p className="text-xs text-muted-foreground">Supports .torrent binary file format</p>
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -374,34 +374,34 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
             </TabsContent>
 
             {/* Download Location */}
-            <div className="space-y-1.5 border-t border-[#222533]/40 pt-4">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="space-y-1.5 border-t border-border pt-4">
+              <label className="text-sm font-medium text-foreground block">
                 Download To (Optional)
               </label>
               {foldersLoading ? (
-                <div className="flex items-center gap-2 bg-[#111625]/60 border border-[#222533] rounded-xl p-3 text-xs text-slate-400">
+                <div className="flex items-center gap-2 bg-muted border border-border rounded-xl p-3 text-xs text-muted-foreground">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   Loading folders…
                 </div>
               ) : (
                 <Select value={downloadDir || '__default__'} onValueChange={(v) => setDownloadDir(!v || v === '__default__' ? '' : v)}>
-                  <SelectTrigger className="w-full bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl py-5 text-xs hover:bg-[#111625] cursor-pointer">
-                    <FolderOpen className="w-4 h-4 text-slate-400 shrink-0" />
+                  <SelectTrigger className="w-full bg-muted border-border text-foreground rounded-xl py-5 text-xs hover:bg-muted cursor-pointer">
+                    <FolderOpen className="w-4 h-4 text-muted-foreground shrink-0" />
                     <SelectValue placeholder="Default (/downloads)" />
                   </SelectTrigger>
-                  <SelectContent className="bg-[#0f1320] border-[#222533] text-slate-200 rounded-xl">
-                    <SelectItem value="__default__" className="text-xs rounded-lg focus:bg-[#4f46e5]/20 focus:text-white cursor-pointer">
+                  <SelectContent className="bg-card border-border text-foreground rounded-xl">
+                    <SelectItem value="__default__" className="text-sm rounded-lg focus:bg-primary/20 focus:text-foreground cursor-pointer">
                       Default (/downloads)
                     </SelectItem>
                     {dirGroups.filter((g) => g && g.root).map((group, idx) => (
                       <SelectGroup key={group.root}>
                         {idx > 0 && <SelectSeparator />}
-                        <SelectLabel className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        <SelectLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                           {group.root}
                         </SelectLabel>
                         <SelectItem
                           value={group.root}
-                          className="text-xs rounded-lg focus:bg-[#4f46e5]/20 focus:text-white cursor-pointer font-medium"
+                          className="text-sm rounded-lg focus:bg-primary/20 focus:text-foreground cursor-pointer font-medium"
                         >
                           {group.root}
                         </SelectItem>
@@ -409,7 +409,7 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
                           <SelectItem
                             key={`${group.root}/${dir}`}
                             value={`${group.root}/${dir}`}
-                            className="text-xs rounded-lg focus:bg-[#4f46e5]/20 focus:text-white cursor-pointer pl-4"
+                            className="text-sm rounded-lg focus:bg-primary/20 focus:text-foreground cursor-pointer pl-4"
                           >
                             └ {dir}
                           </SelectItem>
@@ -422,16 +422,16 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
             </div>
 
             {/* Schedule Toggle */}
-            <div className="space-y-2 border-t border-[#222533]/40 pt-4">
+            <div className="space-y-2 border-t border-border pt-4">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5" />
                   Schedule for Later
                 </label>
                 <Switch
                   checked={scheduleEnabled}
                   onCheckedChange={setScheduleEnabled}
-                  className="data-checked:bg-[#4f46e5] data-unchecked:bg-[#222533] cursor-pointer"
+                  className="data-checked:bg-primary data-unchecked:bg-secondary cursor-pointer"
                 />
               </div>
               {scheduleEnabled && (
@@ -440,7 +440,7 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
                   value={scheduleAt}
                   onChange={(e) => setScheduleAt(e.target.value)}
                   min={new Date().toISOString().slice(0, 16)}
-                  className="w-full bg-[#111625]/60 border border-[#222533] rounded-xl p-3 text-slate-200 text-xs focus:ring-1 focus:ring-[#4f46e5] focus:outline-none"
+                  className="w-full bg-muted border border-border rounded-xl p-3 text-foreground text-xs focus:ring-1 focus:ring-primary focus:outline-none"
                   required={scheduleEnabled}
                 />
               )}
@@ -452,13 +452,13 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              className="border-[#222533] hover:bg-[#1a1f2e] text-slate-400 hover:text-white rounded-xl py-5 px-4 font-semibold text-xs cursor-pointer"
+              className="border-border hover:bg-accent text-muted-foreground hover:text-white rounded-xl py-5 px-4 font-semibold text-xs cursor-pointer"
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              className="bg-[#4f46e5] hover:bg-[#4338ca] text-white font-semibold text-xs rounded-xl py-5 px-5 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 cursor-pointer"
+              className="bg-primary hover:brightness-110 text-primary-foreground font-semibold text-xs rounded-xl py-5 px-5 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 cursor-pointer"
               disabled={isSubmitting || addDownloadMutation.isPending || createScheduleMutation.isPending}
             >
               {isSubmitting || addDownloadMutation.isPending || createScheduleMutation.isPending

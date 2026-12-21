@@ -12,7 +12,7 @@ import { useUploadVPNConfigs } from '@/hooks/use-vpn'
 import { ROUTES } from '@/lib/constants'
 import { errorDetail } from '@/lib/api'
 import { formatSpeed } from '@/lib/utils'
-import { applyAccent, applyTheme, getStoredAccent, getStoredTheme } from '@/lib/theme'
+import { applyAccent, applyFontScale, applyTheme, getStoredAccent, getStoredFontScale, getStoredTheme } from '@/lib/theme'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { requestNotificationPermission } from '@/lib/notifications'
 
@@ -47,6 +47,8 @@ export default function AppLayout() {
         applyTheme(getStoredTheme())
       } else if (e.key === 'accent-color') {
         applyAccent(getStoredAccent())
+      } else if (e.key === 'font-scale') {
+        applyFontScale(getStoredFontScale())
       }
     }
     window.addEventListener('storage', onStorage)
@@ -182,27 +184,27 @@ export default function AppLayout() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen" style={{ background: 'oklch(0.08 0.018 255)' }}>
-        <div className="w-12 h-12 border-4 border-t-transparent rounded-full animate-spin" style={{ borderColor: 'oklch(0.58 0.24 270)', borderTopColor: 'transparent' }} />
-        <p className="mt-4 text-sm font-medium" style={{ color: 'oklch(0.50 0.04 255)' }}>Authorising session…</p>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-background">
+        <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        <p className="mt-4 text-base font-medium text-muted-foreground">Authorising session…</p>
       </div>
     )
   }
 
   if (isError || !user) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen text-center px-4" style={{ background: 'oklch(0.08 0.018 255)' }}>
-        <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'oklch(0.58 0.22 22 / 0.12)', border: '1px solid oklch(0.58 0.22 22 / 0.30)' }}>
+      <div className="flex flex-col items-center justify-center min-h-screen text-center px-4 bg-background">
+        <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-destructive/15 border border-destructive/30">
           <span className="text-2xl">🔐</span>
         </div>
-        <h3 className="text-xl font-bold mb-2" style={{ color: 'oklch(0.93 0.010 255)' }}>Session Expired</h3>
-        <p className="text-sm mb-6" style={{ color: 'oklch(0.50 0.04 255)' }}>Your authentication token is invalid or has expired.</p>
+        <h3 className="text-2xl font-bold mb-2 text-foreground">Session Expired</h3>
+        <p className="text-base mb-6 text-muted-foreground">Your authentication token is invalid or has expired.</p>
         <button
           onClick={() => {
             localStorage.removeItem('token')
             window.location.href = ROUTES.LOGIN
           }}
-          className="btn-brand px-6 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
+          className="btn-brand px-6 py-3 rounded-xl text-sm font-semibold cursor-pointer"
         >
           Return to Login
         </button>
@@ -221,10 +223,10 @@ export default function AppLayout() {
     >
       {dragActive && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm pointer-events-none">
-          <div className="border-2 border-dashed border-primary rounded-3xl px-12 py-10 text-center bg-[#0f1320]/90">
+          <div className="border-2 border-dashed border-primary rounded-3xl px-12 py-10 text-center bg-card">
             <Upload className="w-10 h-10 text-indigo-400 mx-auto mb-3" />
             <p className="text-base font-bold text-white">Drop to upload or queue</p>
-            <p className="text-xs text-slate-400 mt-1">Supports .torrent downloads and WireGuard .conf profiles</p>
+            <p className="text-xs text-muted-foreground mt-1">Supports .torrent downloads and WireGuard .conf profiles</p>
           </div>
         </div>
       )}
@@ -245,8 +247,8 @@ export default function AppLayout() {
           onMenuToggle={() => setMobileSidebarOpen(true)}
           onOpenPalette={() => setPaletteOpen(true)}
         />
-        <main className="flex-1 overflow-y-auto p-6" style={{ background: 'transparent' }}>
-          <div className="max-w-7xl mx-auto space-y-6">
+        <main className="flex-1 overflow-y-auto p-6 lg:p-8" style={{ background: 'transparent' }}>
+          <div className="max-w-[1440px] mx-auto space-y-6">
             <Outlet />
           </div>
         </main>

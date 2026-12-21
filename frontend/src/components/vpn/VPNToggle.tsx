@@ -33,7 +33,7 @@ export default function VPNToggle() {
   }
 
   return (
-    <Card className="glass border-[#222533] flex flex-col items-center justify-center p-8 min-h-[300px] text-center">
+    <Card className="glass border-border flex flex-col items-center justify-center p-8 min-h-[300px] text-center">
       <CardContent className="space-y-6 flex flex-col items-center justify-center p-0 w-full">
         {/* Large Shield Shield Alert button */}
         <div className="relative">
@@ -66,7 +66,7 @@ export default function VPNToggle() {
           <h3 className="text-lg font-black text-white leading-tight">
             {vpn?.connected ? 'VPN is Active' : 'VPN is Inactive'}
           </h3>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs text-muted-foreground font-medium">
             {vpn?.connected
               ? `Connected via WireGuard protocol to ${vpn.server_name || vpn.server_id}`
               : 'Your connection is unsecured. Torrents are blocked if Kill Switch is active.'}
@@ -75,12 +75,12 @@ export default function VPNToggle() {
 
         {/* Quick info panel */}
         {vpn?.connected && (
-          <div className="text-xs uppercase font-bold text-slate-400 tracking-wider flex gap-4">
+          <div className="text-xs uppercase font-bold text-muted-foreground tracking-wider flex gap-4">
             <div>
-              <span>Sent:</span> <span className="text-slate-300 font-mono font-semibold ml-1">{vpn.transfer_tx || '0 B'}</span>
+              <span>Sent:</span> <span className="text-foreground font-mono font-semibold ml-1">{vpn.transfer_tx || '0 B'}</span>
             </div>
             <div>
-              <span>Recv:</span> <span className="text-slate-300 font-mono font-semibold ml-1">{vpn.transfer_rx || '0 B'}</span>
+              <span>Recv:</span> <span className="text-foreground font-mono font-semibold ml-1">{vpn.transfer_rx || '0 B'}</span>
             </div>
           </div>
         )}

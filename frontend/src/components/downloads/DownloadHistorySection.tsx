@@ -100,19 +100,19 @@ export function DownloadHistorySection() {
           <div className="grid grid-cols-3 lg:grid-cols-1 gap-3">
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-bold uppercase text-slate-400">Total Downloaded</p>
+                <p className="text-xs font-bold uppercase text-muted-foreground">Total Downloaded</p>
                 <p className="text-lg font-mono font-bold text-white mt-1">{formatBytes(analytics.total_bytes)}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-bold uppercase text-slate-400">Completed</p>
+                <p className="text-xs font-bold uppercase text-muted-foreground">Completed</p>
                 <p className="text-lg font-mono font-bold text-emerald-400 mt-1">{analytics.completed_count}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-bold uppercase text-slate-400">Failed</p>
+                <p className="text-xs font-bold uppercase text-muted-foreground">Failed</p>
                 <p className="text-lg font-mono font-bold text-rose-400 mt-1">{analytics.failed_count}</p>
               </CardContent>
             </Card>
@@ -126,7 +126,7 @@ export function DownloadHistorySection() {
             </CardHeader>
             <CardContent className="h-48">
               {analytics.daily.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
                   No completed downloads yet
                 </div>
               ) : (
@@ -149,18 +149,18 @@ export function DownloadHistorySection() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 flex-1">
           <div className="relative max-w-xs w-full">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               placeholder="Search history..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 bg-[#111625]/60 border-[#222533] text-xs rounded-xl"
+              className="pl-9 bg-muted border-border text-xs rounded-xl"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 px-3 rounded-xl bg-[#111625]/60 border border-[#222533] text-xs text-slate-200"
+            className="h-9 px-3 rounded-xl bg-muted border border-border text-xs text-foreground"
           >
             <option value="">All statuses</option>
             <option value="complete">Completed</option>
@@ -169,7 +169,7 @@ export function DownloadHistorySection() {
           </select>
         </div>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={handleExportCsv} className="text-xs border-[#222533] rounded-xl cursor-pointer gap-1.5">
+          <Button type="button" variant="outline" size="sm" onClick={handleExportCsv} className="text-xs border-border rounded-xl cursor-pointer gap-1.5">
             <DownloadIcon className="w-3.5 h-3.5" /> CSV
           </Button>
           <Button
@@ -192,16 +192,16 @@ export function DownloadHistorySection() {
       </div>
 
       {/* History list */}
-      <Card className="glass border-[#222533] overflow-hidden">
+      <Card className="glass border-border overflow-hidden">
         {isLoading ? (
-          <div className="py-12 text-center text-xs text-slate-400">Loading history…</div>
+          <div className="py-12 text-center text-xs text-muted-foreground">Loading history…</div>
         ) : history.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-400">No history entries match.</div>
+          <div className="py-12 text-center text-xs text-muted-foreground">No history entries match.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
+            <table className="w-full text-left text-xs text-foreground">
               <thead>
-                <tr className="border-b border-[#222533] bg-[#0c101d]/60 text-xs uppercase text-slate-400 font-bold">
+                <tr className="border-b border-border bg-card text-xs uppercase text-muted-foreground font-bold">
                   <th className="px-4 py-3">Name</th>
                   <th className="px-4 py-3">Size</th>
                   <th className="px-4 py-3">Status</th>
@@ -209,24 +209,24 @@ export function DownloadHistorySection() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#222533]/40">
+              <tbody className="divide-y divide-border">
                 {history.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#111625]/25">
+                  <tr key={item.id} className="hover:bg-muted">
                     <td className="px-4 py-3 max-w-[300px]">
                       <p className="font-medium text-white truncate" title={item.name || ''}>
                         {item.name || item.gid}
                       </p>
                       {item.uri && (
-                        <p className="text-xs font-mono text-slate-400 truncate">{item.uri}</p>
+                        <p className="text-xs font-mono text-muted-foreground truncate">{item.uri}</p>
                       )}
                     </td>
                     <td className="px-4 py-3 font-mono">{formatBytes(item.size)}</td>
                     <td className="px-4 py-3 uppercase text-xs font-bold">
-                      <span className={item.status === 'complete' ? 'text-emerald-400' : item.status === 'error' ? 'text-rose-400' : 'text-slate-400'}>
+                      <span className={item.status === 'complete' ? 'text-emerald-400' : item.status === 'error' ? 'text-rose-400' : 'text-muted-foreground'}>
                         {item.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-400 whitespace-nowrap">
+                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                       {item.completed_at ? new Date(item.completed_at).toLocaleString() : '—'}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">

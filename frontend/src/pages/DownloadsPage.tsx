@@ -106,15 +106,15 @@ export default function DownloadsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-white tracking-wide">Downloads Manager</h1>
-          <p className="text-xs text-slate-400">Monitor, pause, inspect, and review download history.</p>
+          <p className="text-xs text-muted-foreground">Monitor, pause, inspect, and review download history.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center bg-[#111625]/60 border border-[#222533] rounded-xl p-1 gap-1">
+          <div className="flex items-center bg-muted border border-border rounded-xl p-1 gap-1">
             <button
               type="button"
               onClick={() => setView('queue')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                view === 'queue' ? 'bg-primary text-white' : 'text-slate-400 hover:text-white'
+                view === 'queue' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-white'
               }`}
             >
               <ListChecks className="w-3.5 h-3.5" /> Queue
@@ -123,7 +123,7 @@ export default function DownloadsPage() {
               type="button"
               onClick={() => setView('history')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                view === 'history' ? 'bg-primary text-white' : 'text-slate-400 hover:text-white'
+                view === 'history' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-white'
               }`}
             >
               <History className="w-3.5 h-3.5" /> History
@@ -133,7 +133,7 @@ export default function DownloadsPage() {
             className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl border text-xs ${
               overLimit
                 ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                : 'bg-[#111625]/60 border-[#222533] text-slate-300'
+                : 'bg-muted border-border text-foreground'
             }`}
             title={
               overLimit
@@ -145,16 +145,16 @@ export default function DownloadsPage() {
           >
             <span className="font-mono font-semibold whitespace-nowrap">
               Active: {activeCount} / {maxConcurrent ?? '—'}
-              <span className="mx-1.5 text-slate-400">·</span>
+              <span className="mx-1.5 text-muted-foreground">·</span>
               Queued: {waitingCount}
             </span>
-            <div className="flex items-center gap-1 border-l border-[#222533] pl-2">
+            <div className="flex items-center gap-1 border-l border-border pl-2">
               <button
                 type="button"
                 onClick={() => handleAdjustLimit(-1)}
                 disabled={maxConcurrent === null || maxConcurrent <= MIN_CONCURRENT_DOWNLOADS || updateSettingsMutation.isPending}
                 aria-label="Decrease max concurrent downloads"
-                className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-[#1a1f2e] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-white disabled:opacity-30 cursor-pointer"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
@@ -163,7 +163,7 @@ export default function DownloadsPage() {
                 onClick={() => handleAdjustLimit(1)}
                 disabled={maxConcurrent === null || maxConcurrent >= MAX_CONCURRENT_DOWNLOADS || updateSettingsMutation.isPending}
                 aria-label="Increase max concurrent downloads"
-                className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-[#1a1f2e] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-accent text-muted-foreground hover:text-white disabled:opacity-30 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -187,9 +187,9 @@ export default function DownloadsPage() {
           />
 
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-20 bg-[#0c101d]/20 border border-[#222533]/40 rounded-2xl">
-              <div className="w-10 h-10 border-4 border-[#4f46e5] border-t-transparent rounded-full animate-spin" />
-              <p className="mt-4 text-slate-400 text-xs font-semibold">Syncing queue with aria2...</p>
+            <div className="flex flex-col items-center justify-center py-20 bg-card border border-border rounded-2xl">
+              <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+              <p className="mt-4 text-muted-foreground text-xs font-semibold">Syncing queue with aria2...</p>
             </div>
           ) : (
             <DownloadTable
@@ -202,12 +202,12 @@ export default function DownloadsPage() {
           )}
 
           {scheduledDownloads && scheduledDownloads.length > 0 && (
-            <div className="space-y-3 pt-6 border-t border-[#222533]/40">
+            <div className="space-y-3 pt-6 border-t border-border">
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
                 <Clock className="w-4 h-4 text-indigo-400" />
                 Scheduled Downloads
               </h2>
-              <div className="bg-[#0c101d]/40 border border-[#222533]/50 rounded-2xl overflow-hidden">
+              <div className="bg-card border border-border rounded-2xl overflow-hidden">
                 {scheduledDownloads.map((item) => {
                   let parsedUris: string[] = []
                   try {
@@ -220,7 +220,7 @@ export default function DownloadsPage() {
                     pending: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
                     dispatched: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
                     failed: 'bg-red-500/10 text-red-400 border-red-500/20',
-                    cancelled: 'bg-slate-500/10 text-slate-400 border-slate-500/20',
+                    cancelled: 'bg-slate-500/10 text-muted-foreground border-slate-500/20',
                   }
                   const Icon = {
                     pending: Clock,
@@ -230,18 +230,18 @@ export default function DownloadsPage() {
                   }[item.status] || Clock
 
                   return (
-                    <div key={item.id} className="flex items-center justify-between p-4 border-b border-[#222533]/40 last:border-b-0 hover:bg-[#111625]/40 transition-colors">
+                    <div key={item.id} className="flex items-center justify-between p-4 border-b border-border last:border-b-0 hover:bg-muted transition-colors">
                       <div className="flex-1 min-w-0 pr-4">
                         <div className="flex items-center gap-3 mb-1">
                           <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${statusColors[item.status as keyof typeof statusColors] || statusColors.pending}`}>
                             <Icon className="w-3 h-3" />
                             {item.status}
                           </span>
-                          <span className="text-xs font-semibold text-slate-300">
+                          <span className="text-xs font-semibold text-foreground">
                             {new Date(item.schedule_at).toLocaleString()}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-400 truncate">
+                        <div className="text-xs text-muted-foreground truncate">
                           {item.torrent_b64 ? 'Torrent Upload' : parsedUris.join(', ') || 'No URIs'}
                         </div>
                         {item.error_message && (
@@ -252,7 +252,7 @@ export default function DownloadsPage() {
                         <button
                           onClick={() => handleCancelSchedule(item.id)}
                           disabled={cancelScheduleMutation.isPending}
-                          className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                          className="p-2 text-muted-foreground hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
                           title="Cancel schedule"
                           aria-label="Cancel schedule"
                         >

@@ -25,7 +25,7 @@ export default function VPNStatusCard() {
     }
     toast.promise(connectMutation.mutateAsync(target), {
       loading: 'Initiating VPN tunnel…',
-      success: '🔒 VPN Tunnel established!',
+      success: 'VPN Tunnel established!',
       error:   (err) => `VPN failed: ${err.message}`,
     })
   }
@@ -40,85 +40,52 @@ export default function VPNStatusCard() {
 
   return (
     <Card className="relative overflow-hidden flex flex-col h-full">
-      {/* Ambient glow behind card */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-100"
-        style={{
-          background: connected
-            ? 'radial-gradient(ellipse 80% 50% at 50% 0%, oklch(0.68 0.17 155 / 0.07) 0%, transparent 70%)'
-            : 'radial-gradient(ellipse 80% 50% at 50% 0%, oklch(0.58 0.22 22 / 0.07) 0%, transparent 70%)',
-          transition: 'background 0.5s ease',
-        }}
-      />
-
-      <CardHeader className="flex flex-row items-center justify-between pb-0 relative">
+      <CardHeader className="flex flex-row items-center justify-between pb-2 gap-3">
         <div>
-          <CardTitle className="flex items-center gap-2.5 text-sm">
+          <CardTitle className="flex items-center gap-2.5 text-base">
             <div
-              className="p-1.5 rounded-lg"
-              style={{
-                background: connected
-                  ? 'oklch(0.68 0.17 155 / 0.14)'
-                  : 'oklch(0.58 0.22 22 / 0.14)',
-                border: `1px solid ${connected
-                  ? 'oklch(0.68 0.17 155 / 0.28)'
-                  : 'oklch(0.58 0.22 22 / 0.28)'}`,
-              }}
+              className={cn(
+                'p-2 rounded-lg border',
+                connected
+                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
+                  : 'bg-rose-500/15 border-rose-500/35 text-rose-400'
+              )}
             >
-              {connected
-                ? <ShieldCheck className="w-4 h-4" style={{ color: 'oklch(0.72 0.17 155)' }} />
-                : <ShieldOff   className="w-4 h-4" style={{ color: 'oklch(0.65 0.22 22)' }} />
-              }
+              {connected ? <ShieldCheck className="w-4 h-4" /> : <ShieldOff className="w-4 h-4" />}
             </div>
             VPN Gateway
           </CardTitle>
-          <CardDescription>Surfshark WireGuard</CardDescription>
+          <CardDescription>WireGuard tunnel</CardDescription>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Status badge */}
           <div
             className={cn(
-              'px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider select-none',
+              'px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wide select-none border',
+              connected
+                ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
+                : 'bg-rose-500/15 border-rose-500/35 text-rose-400'
             )}
-            style={connected
-              ? { background:'oklch(0.68 0.17 155 / 0.12)', color:'oklch(0.72 0.17 155)', border:'1px solid oklch(0.68 0.17 155 / 0.28)' }
-              : { background:'oklch(0.58 0.22 22 / 0.12)',  color:'oklch(0.65 0.22 22)',  border:'1px solid oklch(0.58 0.22 22 / 0.28)' }
-            }
           >
             {statusLoading ? 'Polling…' : connected ? 'Active' : 'Inactive'}
           </div>
-
-          {/* Pulse dot */}
-          <div
-            className={cn('w-2 h-2 rounded-full', connected ? 'glow-connected' : 'bg-rose-500/80')}
-          />
-
-          {/* Refresh */}
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Refresh VPN status"
             onClick={() => refetch()}
-            className="w-7 h-7 rounded-lg cursor-pointer"
-            style={{ color: 'oklch(0.50 0.04 255)' }}
+            className="w-9 h-9 rounded-lg cursor-pointer text-muted-foreground hover:text-foreground"
           >
-            <RefreshCcw className="w-3.5 h-3.5" />
+            <RefreshCcw className="w-4 h-4" />
           </Button>
         </div>
       </CardHeader>
 
-      <CardContent className="flex-1 flex flex-col gap-4 pt-4 relative">
-        {/* Stats grid */}
-        <div
-          className="grid grid-cols-2 gap-2 p-3 rounded-xl text-xs"
-          style={{
-            background: 'oklch(0.09 0.018 255 / 0.65)',
-            border: '1px solid oklch(0.22 0.03 255 / 0.45)',
-          }}
-        >
+      <CardContent className="flex-1 flex flex-col gap-4 pt-3">
+        <div className="grid grid-cols-2 gap-3.5 p-4 rounded-xl bg-muted/60 border border-border">
           <Stat
             label="Location"
-            value={connected ? `${vpn?.country ?? ''} – ${vpn?.city ?? ''}` : 'No tunnel'}
+            value={connected ? [vpn?.country, vpn?.city].filter(Boolean).join(' – ') || 'Connected' : 'No tunnel'}
             icon={<Globe className="w-3.5 h-3.5" />}
           />
           <Stat
@@ -131,6 +98,7 @@ export default function VPNStatusCard() {
             label="RX / TX"
             value={connected ? `${vpn?.transfer_rx ?? '0 B'} / ${vpn?.transfer_tx ?? '0 B'}` : '—'}
             icon={<ArrowDownUp className="w-3.5 h-3.5" />}
+            mono
           />
           <Stat
             label="Protocol"
@@ -139,29 +107,18 @@ export default function VPNStatusCard() {
           />
         </div>
 
-        {/* Server selection */}
         {!connected && servers && servers.length > 0 && (
           <div className="space-y-1.5">
-            <label
-              className="text-xs font-bold uppercase tracking-widest block"
-              style={{ color: 'oklch(0.45 0.04 255)' }}
-            >
-              Select Server
+            <label className="text-sm font-medium text-muted-foreground block">
+              Select server
             </label>
             <Select value={selectedServer} onValueChange={(v) => setSelectedServer(v || '')}>
-              <SelectTrigger
-                className="w-full rounded-xl text-sm"
-                style={{
-                  background: 'oklch(0.12 0.018 255 / 0.65)',
-                  border: '1px solid oklch(0.26 0.04 255 / 0.55)',
-                  color: 'oklch(0.82 0.015 255)',
-                }}
-              >
+              <SelectTrigger className="w-full h-11 rounded-lg text-sm bg-background border-border text-foreground">
                 <SelectValue placeholder="Choose server…" />
               </SelectTrigger>
               <SelectContent>
                 {servers.map((srv) => (
-                  <SelectItem key={srv.id} value={srv.id} className="cursor-pointer">
+                  <SelectItem key={srv.id} value={srv.id} className="cursor-pointer text-sm">
                     {srv.name}
                   </SelectItem>
                 ))}
@@ -170,19 +127,12 @@ export default function VPNStatusCard() {
           </div>
         )}
 
-        {/* Action button */}
-        <div className="mt-auto">
+        <div className="mt-auto pt-1">
           {connected ? (
             <button
               onClick={handleDisconnect}
               disabled={isTransitioning}
-              className="w-full py-2.5 rounded-xl text-sm font-bold transition-all duration-150 disabled:opacity-50 cursor-pointer"
-              style={{
-                background: 'oklch(0.58 0.22 22 / 0.14)',
-                border: '1px solid oklch(0.58 0.22 22 / 0.35)',
-                color: 'oklch(0.65 0.20 22)',
-                boxShadow: '0 4px 16px oklch(0.58 0.22 22 / 0.15)',
-              }}
+              className="w-full h-11 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer bg-rose-500/15 border border-rose-500/40 text-rose-400 hover:bg-rose-500/25"
             >
               {isTransitioning ? 'Disconnecting…' : 'Disconnect VPN'}
             </button>
@@ -190,7 +140,7 @@ export default function VPNStatusCard() {
             <button
               onClick={handleConnect}
               disabled={isTransitioning || !servers || servers.length === 0}
-              className="btn-brand w-full py-2.5 rounded-xl text-sm font-bold transition-all duration-150 disabled:opacity-50 cursor-pointer"
+              className="btn-brand w-full h-11 rounded-lg text-sm font-semibold disabled:opacity-50 cursor-pointer"
             >
               {isTransitioning ? 'Connecting…' : 'Connect VPN'}
             </button>
@@ -213,18 +163,12 @@ function Stat({
   mono?: boolean
 }) {
   return (
-    <div className="space-y-1">
-      <div
-        className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider"
-        style={{ color: 'oklch(0.42 0.04 255)' }}
-      >
+    <div className="space-y-1 min-w-0">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         {icon}
-        {label}
+        <span>{label}</span>
       </div>
-      <p
-        className={`text-xs font-semibold truncate ${mono ? 'font-mono' : ''}`}
-        style={{ color: 'oklch(0.85 0.015 255)' }}
-      >
+      <p className={cn('text-sm font-semibold text-foreground truncate', mono && 'font-mono tabular-nums')}>
         {value}
       </p>
     </div>

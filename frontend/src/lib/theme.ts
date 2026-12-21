@@ -1,8 +1,10 @@
 export type ThemeMode = 'system' | 'dark' | 'light'
 export type AccentColor = 'indigo' | 'emerald' | 'cyan' | 'rose' | 'amber'
+export type FontScale = 'normal' | 'large' | 'xl'
 
 const SCHEME_KEY = 'color-scheme'
 const ACCENT_KEY = 'accent-color'
+const FONT_SCALE_KEY = 'font-scale'
 
 export function getStoredTheme(): ThemeMode {
   try {
@@ -61,4 +63,31 @@ export function applyAccent(accent: AccentColor): void {
     // ignore storage failures
   }
   document.documentElement.dataset.accent = accent
+}
+
+export function getStoredFontScale(): FontScale {
+  try {
+    const val = localStorage.getItem(FONT_SCALE_KEY)
+    if (val === 'large' || val === 'xl') return val
+  } catch {
+    // ignore storage failures
+  }
+  return 'normal'
+}
+
+export function applyFontScale(scale: FontScale): void {
+  try {
+    if (scale === 'normal') {
+      localStorage.removeItem(FONT_SCALE_KEY)
+    } else {
+      localStorage.setItem(FONT_SCALE_KEY, scale)
+    }
+  } catch {
+    // ignore storage failures
+  }
+  if (scale === 'normal') {
+    delete document.documentElement.dataset.fontScale
+  } else {
+    document.documentElement.dataset.fontScale = scale
+  }
 }

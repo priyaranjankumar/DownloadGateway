@@ -36,10 +36,10 @@ export function ConfirmDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent className="glass border-[#222533] sm:max-w-md text-slate-300">
+      <DialogContent className="glass border-border sm:max-w-md text-foreground">
         <DialogHeader>
           <DialogTitle className="text-white font-bold">{title}</DialogTitle>
-          <DialogDescription className="text-xs text-slate-400">
+          <DialogDescription className="text-xs text-muted-foreground">
             {description}
           </DialogDescription>
         </DialogHeader>
@@ -49,7 +49,7 @@ export function ConfirmDialog({
             variant="outline"
             autoFocus
             onClick={onCancel}
-            className="border-[#222533] hover:bg-[#1a1f2e] text-slate-300 rounded-xl text-xs cursor-pointer"
+            className="border-border hover:bg-accent text-foreground rounded-xl text-xs cursor-pointer"
           >
             Cancel
           </Button>

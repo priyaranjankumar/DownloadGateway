@@ -27,7 +27,7 @@ export class ErrorBoundary extends React.Component<
           style={{ background: 'oklch(0.08 0.018 255)' }}
         >
           <h1 className="text-xl font-bold text-white mb-2">Something went wrong</h1>
-          <p className="text-xs text-slate-400 max-w-md mb-6">{this.state.message}</p>
+          <p className="text-xs text-muted-foreground max-w-md mb-6">{this.state.message}</p>
           <button
             type="button"
             onClick={() => window.location.reload()}

@@ -69,14 +69,14 @@ export default function LogViewer() {
   ]
 
   return (
-    <Card className="glass border-[#222533] flex flex-col h-full">
+    <Card className="glass border-border flex flex-col h-full">
       <CardHeader className="pb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <CardTitle className="text-white font-bold text-base flex items-center gap-2">
             <Terminal className="w-5 h-5 text-indigo-400" />
             Live Logs
           </CardTitle>
-          <CardDescription className="text-xs text-slate-400">
+          <CardDescription className="text-xs text-muted-foreground">
             Inspect historical tails or stream live over WebSocket.
           </CardDescription>
         </div>
@@ -87,7 +87,7 @@ export default function LogViewer() {
             size="sm"
             onClick={() => setLive((v) => !v)}
             className={`text-xs rounded-xl gap-1.5 cursor-pointer ${
-              live ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-[#222533] text-slate-300'
+              live ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-border text-foreground'
             }`}
           >
             <Radio className={`w-3.5 h-3.5 ${live ? 'animate-pulse' : ''}`} />
@@ -99,7 +99,7 @@ export default function LogViewer() {
             size="sm"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="border-[#222533] text-slate-300 text-xs rounded-xl gap-1.5 cursor-pointer"
+            className="border-border text-foreground text-xs rounded-xl gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             Refresh
@@ -110,12 +110,12 @@ export default function LogViewer() {
       <CardContent className="space-y-4 flex-1 flex flex-col">
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
           <Tabs value={source} onValueChange={setSource} className="w-full sm:w-auto">
-            <TabsList className="bg-[#111625]/60 border border-[#222533] rounded-xl p-1 h-auto">
+            <TabsList className="bg-muted border border-border rounded-xl p-1 h-auto">
               {sources.map(({ id, label, icon: Icon }) => (
                 <TabsTrigger
                   key={id}
                   value={id}
-                  className="rounded-lg py-2 px-3 text-xs font-semibold data-active:bg-[#4f46e5] data-active:text-white focus:outline-none flex items-center justify-center gap-1.5"
+                  className="rounded-lg py-2 px-3 text-xs font-semibold data-active:bg-primary data-active:text-primary-foreground focus:outline-none flex items-center justify-center gap-1.5"
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {label}
@@ -127,18 +127,18 @@ export default function LogViewer() {
             placeholder="Filter log lines..."
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
-            className="bg-[#111625]/60 border-[#222533] text-xs rounded-xl sm:max-w-xs"
+            className="bg-muted border-border text-xs rounded-xl sm:max-w-xs"
           />
         </div>
 
         <div
           ref={logContainerRef}
-          className="flex-1 min-h-[420px] max-h-[60vh] overflow-y-auto rounded-2xl bg-[#0a0e1a] border border-[#222533]/60 p-4 font-mono text-xs leading-relaxed text-slate-300 space-y-0.5"
+          className="flex-1 min-h-[420px] max-h-[60vh] overflow-y-auto rounded-2xl bg-muted border border-border p-4 font-mono text-xs leading-relaxed text-foreground space-y-0.5"
         >
           {isLoading ? (
-            <p className="text-slate-400">Loading log lines...</p>
+            <p className="text-muted-foreground">Loading log lines...</p>
           ) : filteredLines.length === 0 ? (
-            <p className="text-slate-400">No log lines matched.</p>
+            <p className="text-muted-foreground">No log lines matched.</p>
           ) : (
             filteredLines.map((line, i) => (
               <div key={i} className="whitespace-pre-wrap break-words hover:bg-white/[0.03] px-1 rounded">

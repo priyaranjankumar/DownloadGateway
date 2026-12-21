@@ -137,35 +137,35 @@ export default function ServerList() {
   }
 
   return (
-    <Card className="glass border-[#222533] flex flex-col h-full">
+    <Card className="flex flex-col h-full">
       {confirmDialog}
-      <CardHeader className="pb-3 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-white font-bold text-base tracking-wide flex items-center gap-2">
-            <Server className="w-5 h-5 text-indigo-400" />
+      <CardHeader className="pb-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle className="text-foreground font-bold text-lg flex items-center gap-2.5">
+            <Server className="w-5 h-5 text-primary" />
             VPN Servers
           </CardTitle>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button type="button" variant="outline" size="sm" disabled={probing} onClick={() => handleProbeLatency(false)} className="h-7 text-xs border-[#222533] text-slate-300 rounded-lg cursor-pointer gap-1">
-              <Activity className="w-3 h-3" /> Ping
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={probing} onClick={() => handleProbeLatency(false)} className="h-9 px-3 text-sm border-border text-foreground rounded-lg cursor-pointer gap-1.5">
+              <Activity className="w-4 h-4" /> Ping
             </Button>
-            <Button type="button" variant="outline" size="sm" disabled={probing || !servers?.length} onClick={() => handleProbeLatency(true)} className="h-7 text-xs border-emerald-500/30 text-emerald-300 rounded-lg cursor-pointer gap-1">
-              <Zap className="w-3 h-3" /> Fastest
+            <Button type="button" variant="outline" size="sm" disabled={probing || !servers?.length} onClick={() => handleProbeLatency(true)} className="h-9 px-3 text-sm border-emerald-500/40 text-emerald-400 rounded-lg cursor-pointer gap-1.5">
+              <Zap className="w-4 h-4" /> Fastest
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => dnsCheckMutation.mutate()} className="h-7 text-xs border-[#222533] text-slate-300 rounded-lg cursor-pointer gap-1">
-              <ShieldCheck className="w-3 h-3" /> DNS Check
+            <Button type="button" variant="outline" size="sm" onClick={() => dnsCheckMutation.mutate()} className="h-9 px-3 text-sm border-border text-foreground rounded-lg cursor-pointer gap-1.5">
+              <ShieldCheck className="w-4 h-4" /> DNS Check
             </Button>
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadMutation.isPending}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 border border-indigo-500/30 transition-colors cursor-pointer disabled:opacity-50"
+              className="btn-brand flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-sm font-semibold cursor-pointer disabled:opacity-50"
             >
-              <Upload className="w-3.5 h-3.5" /> Upload
+              <Upload className="w-4 h-4" /> Upload
             </button>
             <input ref={fileInputRef} type="file" accept=".conf" multiple onChange={handleUpload} className="hidden" />
           </div>
         </div>
-        <CardDescription className="text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
+        <CardDescription className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>WireGuard .conf files · Up to 32 profiles, 10 KiB each</span>
           <button
             type="button"
@@ -182,26 +182,26 @@ export default function ServerList() {
               keypairMutation.mutate()
             }}
             disabled={keypairMutation.isPending}
-            className="inline-flex items-center gap-1 text-xs text-indigo-300 hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline cursor-pointer"
           >
-            <KeyRound className="w-3 h-3" />
+            <KeyRound className="w-4 h-4" />
             {keypairStatus?.has_saved_key ? 'Default key saved (rotate)' : 'Generate default keypair'}
           </button>
         </CardDescription>
         {generatedPubKey && (
-          <div className="flex items-center gap-2 bg-[#0c101d] border border-indigo-500/30 rounded-xl px-3 py-2 text-xs">
-            <span className="text-slate-400 shrink-0">Public key:</span>
-            <code className="font-mono text-indigo-300 truncate flex-1">{generatedPubKey}</code>
+          <div className="flex items-center gap-2.5 bg-muted border border-primary/40 rounded-lg px-3.5 py-2.5 text-sm">
+            <span className="text-muted-foreground shrink-0 font-medium">Public key:</span>
+            <code className="font-mono text-primary truncate flex-1">{generatedPubKey}</code>
             <button
               type="button"
               onClick={() => {
                 navigator.clipboard.writeText(generatedPubKey).catch(() => {})
-                toast.success('Public key copied — paste it into Surfshark manual setup')
+                toast.success('Public key copied — paste it into your VPN provider setup')
               }}
               aria-label="Copy public key"
-              className="text-slate-400 hover:text-white cursor-pointer"
+              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              <Copy className="w-3.5 h-3.5" />
+              <Copy className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -209,54 +209,64 @@ export default function ServerList() {
       <CardContent className="flex-1 overflow-hidden p-0">
         {isLoading ? (
           <div className="flex justify-center py-12">
-            <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
         ) : !servers || servers.length === 0 ? (
-          <div className="text-center py-12 text-slate-400 px-6">
-            <Globe className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="text-sm font-medium text-slate-400">No servers configured</p>
-            <p className="text-xs mt-1">Upload WireGuard .conf files using the button above.</p>
+          <div className="text-center py-12 text-muted-foreground px-6">
+            <Globe className="w-10 h-10 mx-auto mb-3 opacity-50" />
+            <p className="text-base font-semibold text-foreground">No servers configured</p>
+            <p className="text-sm mt-1">Upload WireGuard .conf files using the button above.</p>
           </div>
         ) : (
-          <ScrollArea className="h-[420px] px-4 pb-4">
-            <div className="space-y-2">
+          <ScrollArea className="h-[460px] px-5 pb-5">
+            <div className="space-y-2.5">
               {servers.map((server) => {
                 const isActive = vpn?.connected && vpn.server_id === server.id
                 const ms = latencies[server.id]
                 return (
                   <div
                     key={server.id}
-                    className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                      isActive ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-[#111625]/40 border-[#222533]/50 hover:border-indigo-500/30'
+                    className={`flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border transition-colors ${
+                      isActive
+                        ? 'bg-emerald-500/12 border-emerald-500/45'
+                        : 'bg-muted/60 border-border hover:border-primary/50'
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => handleSelectServer(server.id, server.name)}
-                      className="flex items-center gap-3 text-left flex-1 min-w-0 cursor-pointer"
+                      className="flex items-center gap-3.5 text-left flex-1 min-w-0 cursor-pointer"
                     >
-                      <span className="text-xl">{getFlagEmoji(server.country_code)}</span>
+                      <span className="text-2xl leading-none shrink-0">{getFlagEmoji(server.country_code)}</span>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-white truncate">{server.name}</p>
-                        <p className="text-xs font-mono text-slate-400 truncate">{server.hostname}</p>
+                        <p className="text-sm font-bold text-foreground truncate">{server.name}</p>
+                        <p className="text-xs font-mono text-muted-foreground truncate mt-0.5">{server.hostname}</p>
                       </div>
                     </button>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2.5 shrink-0">
                       {server.id in latencies && (
-                        <span className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded ${typeof ms === 'number' ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400 bg-white/5'}`}>
-                          {typeof ms === 'number' ? `${ms}ms` : 'n/a'}
+                        <span
+                          className={`text-xs font-mono font-bold px-2.5 py-1 rounded-md border tabular-nums ${
+                            typeof ms === 'number'
+                              ? 'text-emerald-400 bg-emerald-500/12 border-emerald-500/35'
+                              : 'text-muted-foreground bg-secondary border-border'
+                          }`}
+                        >
+                          {typeof ms === 'number' ? `${ms} ms` : 'n/a'}
                         </span>
                       )}
                       {isActive && (
-                        <span className="text-xs font-bold uppercase text-emerald-400">Active</span>
+                        <span className="text-xs font-bold uppercase tracking-wide text-emerald-400">
+                          Active
+                        </span>
                       )}
                       <button
                         type="button"
                         onClick={() => handleDelete(server.id, server.name)}
                         aria-label={`Delete ${server.name}`}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        className="p-2 rounded-lg text-muted-foreground hover:text-rose-400 hover:bg-rose-500/15 cursor-pointer transition-colors"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>

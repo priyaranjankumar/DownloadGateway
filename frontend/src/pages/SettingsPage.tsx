@@ -30,10 +30,13 @@ import { useVPNServers } from '@/hooks/use-vpn'
 import { AppSettings } from '@/types/settings'
 import {
   AccentColor,
+  FontScale,
   ThemeMode,
   applyAccent,
+  applyFontScale,
   applyTheme,
   getStoredAccent,
+  getStoredFontScale,
   getStoredTheme,
 } from '@/lib/theme'
 import { toast } from 'sonner'
@@ -48,11 +51,11 @@ const UNIT_FACTOR: Record<SpeedUnit, number> = {
 }
 
 const ACCENT_OPTIONS: { id: AccentColor; label: string; swatch: string }[] = [
-  { id: 'indigo', label: 'Indigo', swatch: '#6366f1' },
-  { id: 'emerald', label: 'Emerald', swatch: '#10b981' },
-  { id: 'cyan', label: 'Cyan', swatch: '#06b6d4' },
-  { id: 'rose', label: 'Rose', swatch: '#f43f5e' },
-  { id: 'amber', label: 'Amber', swatch: '#f59e0b' },
+  { id: 'indigo', label: 'OneDark Blue', swatch: '#61afef' },
+  { id: 'emerald', label: 'Ayu Green', swatch: '#7fd962' },
+  { id: 'cyan', label: 'OneDark Cyan', swatch: '#56b6c2' },
+  { id: 'rose', label: 'OneDark Rose', swatch: '#f07178' },
+  { id: 'amber', label: 'Ayu Amber', swatch: '#ffb454' },
 ]
 
 function detectBestUnit(bytesPerSec: number): SpeedUnit {
@@ -88,7 +91,7 @@ function SpeedLimitInput({
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+      <label htmlFor={id} className="text-sm font-medium text-foreground block">
         {label}
       </label>
       <div className="flex gap-2">
@@ -107,7 +110,7 @@ function SpeedLimitInput({
             }
           }}
           placeholder={placeholder ?? '0 = unlimited'}
-          className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5] flex-1"
+          className="bg-muted border-border text-foreground rounded-xl focus:ring-primary flex-1"
         />
         <select
           aria-label={`${label} unit`}
@@ -115,7 +118,7 @@ function SpeedLimitInput({
           onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
             setUnit(e.target.value as SpeedUnit)
           }}
-          className="w-20 px-2 bg-[#111625]/60 border border-[#222533] text-slate-200 rounded-xl focus:ring-1 focus:ring-[#4f46e5] focus:outline-none text-xs"
+          className="w-20 px-2 bg-muted border border-border text-foreground rounded-xl focus:ring-1 focus:ring-primary focus:outline-none text-xs"
         >
           <option value="B">B/s</option>
           <option value="KB">KB/s</option>
@@ -175,6 +178,7 @@ export default function SettingsPage() {
   const [osPrefersDark, setOsPrefersDark] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)').matches : true
   )
+  const [fontScale, setFontScale] = useState<FontScale>(() => getStoredFontScale())
   const isSaving = updateSettingsMutation.isPending
 
   // Account Password States
@@ -396,7 +400,7 @@ export default function SettingsPage() {
       checked={checked}
       onCheckedChange={onChange}
       aria-label={label}
-      className="data-checked:bg-[#4f46e5] data-unchecked:bg-[#222533] cursor-pointer"
+      className="data-checked:bg-primary data-unchecked:bg-secondary cursor-pointer"
     />
   )
 
@@ -407,9 +411,9 @@ export default function SettingsPage() {
     <div className="space-y-6">
       {/* Top Title */}
       <div>
-        <h1 className="text-xl font-bold text-white tracking-wide">Application Settings</h1>
-        <p className="text-xs text-slate-400">
-          Configure appearance, file paths, bandwidth rules, automation, webhooks, and security credentials.
+        <h1 className="text-2xl font-bold text-foreground tracking-tight">Application Settings</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Configure appearance, text size, file paths, bandwidth rules, automation, webhooks, and security credentials.
         </p>
       </div>
 
@@ -417,22 +421,22 @@ export default function SettingsPage() {
         {/* Gateway settings config Form */}
         <div className="lg:col-span-2 space-y-6">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-20 bg-[#0c101d]/20 border border-[#222533]/40 rounded-2xl">
-              <div className="w-10 h-10 border-4 border-[#4f46e5] border-t-transparent rounded-full animate-spin" />
-              <p className="mt-4 text-slate-400 text-xs font-semibold">Reading configuration records...</p>
+            <div className="flex flex-col items-center justify-center py-20 bg-card border border-border rounded-2xl">
+              <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+              <p className="mt-4 text-muted-foreground text-xs font-semibold">Reading configuration records...</p>
             </div>
           ) : (
             <form onSubmit={handleSaveSettings}>
-              <Card className="glass border-[#222533] space-y-6 p-6">
+              <Card className="glass border-border space-y-6 p-6">
                 {/* Appearance Section */}
                 <div className="space-y-4">
-                  <div className="flex items-center gap-2 text-white font-bold text-sm tracking-wide">
-                    <Palette className="w-4 h-4 text-indigo-400" />
+                  <div className="flex items-center gap-2 text-foreground font-bold text-base">
+                    <Palette className="w-4 h-4 text-primary" />
                     Appearance
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div className="space-y-1.5">
-                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div className="space-y-2">
+                      <span className="text-sm font-medium text-foreground block">
                         Theme Mode
                       </span>
                       <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Theme mode">
@@ -445,10 +449,10 @@ export default function SettingsPage() {
                               setSettings({ ...settings, theme: mode })
                             }}
                             aria-pressed={currentTheme === mode}
-                            className={`py-2 px-3 rounded-xl border text-xs font-semibold capitalize transition cursor-pointer ${
+                            className={`h-10 px-3 rounded-lg border text-sm font-semibold capitalize transition cursor-pointer ${
                               currentTheme === mode
-                                ? 'bg-primary/20 border-primary text-white'
-                                : 'bg-[#111625]/60 border-[#222533] text-slate-400 hover:text-slate-200'
+                                ? 'bg-primary/20 border-primary text-foreground'
+                                : 'bg-muted border-border text-muted-foreground hover:text-foreground'
                             }`}
                           >
                             {mode}
@@ -456,16 +460,45 @@ export default function SettingsPage() {
                         ))}
                       </div>
                       {currentTheme === 'system' && (
-                        <p className="text-xs text-slate-400">
-                          Following OS preference ({osPrefersDark ? 'Dark' : 'Light'}).
+                        <p className="text-xs text-muted-foreground">
+                          Following OS ({osPrefersDark ? 'Dark' : 'Light'}).
                         </p>
                       )}
                     </div>
-                    <div className="space-y-1.5">
-                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                        Accent Color
+                    <div className="space-y-2">
+                      <span className="text-sm font-medium text-foreground block">
+                        Display Text Size
                       </span>
-                      <div className="flex items-center gap-2 pt-1" role="group" aria-label="Accent color">
+                      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Display text size">
+                        {([
+                          { id: 'normal', label: 'Normal' },
+                          { id: 'large', label: 'Large' },
+                          { id: 'xl', label: 'XL' },
+                        ] as { id: FontScale; label: string }[]).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              applyFontScale(opt.id)
+                              setFontScale(opt.id)
+                            }}
+                            aria-pressed={fontScale === opt.id}
+                            className={`h-10 px-3 rounded-lg border text-sm font-semibold transition cursor-pointer ${
+                              fontScale === opt.id
+                                ? 'bg-primary/20 border-primary text-foreground'
+                                : 'bg-muted border-border text-muted-foreground hover:text-foreground'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <span className="text-sm font-medium text-foreground block">
+                        Terminal Accent
+                      </span>
+                      <div className="flex items-center gap-2.5 pt-1" role="group" aria-label="Accent color">
                         {ACCENT_OPTIONS.map((opt) => (
                           <button
                             key={opt.id}
@@ -477,8 +510,8 @@ export default function SettingsPage() {
                               applyAccent(opt.id)
                               setSettings({ ...settings, accent_color: opt.id })
                             }}
-                            className={`w-7 h-7 rounded-full border-2 transition cursor-pointer ${
-                              currentAccent === opt.id ? 'border-white scale-110' : 'border-transparent opacity-75 hover:opacity-100'
+                            className={`w-9 h-9 rounded-full border-2 transition cursor-pointer ${
+                              currentAccent === opt.id ? 'border-foreground scale-110' : 'border-transparent opacity-80 hover:opacity-100'
                             }`}
                             style={{ backgroundColor: opt.swatch }}
                           />
@@ -488,7 +521,7 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <Separator className="bg-[#222533]/50" />
+                <Separator className="bg-secondary" />
 
                 {/* Download Settings Section */}
                 <div className="space-y-4">
@@ -498,19 +531,19 @@ export default function SettingsPage() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-download-dir" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-download-dir" className="text-sm font-medium text-foreground block">
                         Default Download Folder
                       </label>
                       <Input
                         id="settings-download-dir"
                         value={settings.download_dir || ''}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, download_dir: e.target.value })}
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                         required
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-max-concurrent" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-max-concurrent" className="text-sm font-medium text-foreground block">
                         Max Concurrent Tasks
                       </label>
                       <Input
@@ -521,9 +554,9 @@ export default function SettingsPage() {
                         value={maxConcurrentInput}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMaxConcurrentInput(e.target.value)}
                         placeholder="Unavailable when aria2 is offline"
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-muted-foreground">
                         Extra downloads wait in the queue and auto-start as active tasks finish. Lowering this limit lets running tasks finish first.
                       </p>
                     </div>
@@ -542,7 +575,7 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <Separator className="bg-[#222533]/50" />
+                <Separator className="bg-secondary" />
 
                 {/* Bandwidth Scheduling Section */}
                 <div className="space-y-4">
@@ -550,12 +583,12 @@ export default function SettingsPage() {
                     <Clock className="w-4 h-4 text-indigo-400" />
                     Bandwidth Scheduling
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-muted-foreground">
                     Auto-apply different speed limits based on time-of-day. Set 0 for unlimited.
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-bw-day-start" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-bw-day-start" className="text-sm font-medium text-foreground block">
                         Day Window Start
                       </label>
                       <Input
@@ -563,11 +596,11 @@ export default function SettingsPage() {
                         type="time"
                         value={settings.bw_day_start || '08:00'}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, bw_day_start: e.target.value })}
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-bw-day-end" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-bw-day-end" className="text-sm font-medium text-foreground block">
                         Day Window End
                       </label>
                       <Input
@@ -575,7 +608,7 @@ export default function SettingsPage() {
                         type="time"
                         value={settings.bw_day_end || '00:00'}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, bw_day_end: e.target.value })}
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
                     </div>
                     <SpeedLimitInput
@@ -593,7 +626,7 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <Separator className="bg-[#222533]/50" />
+                <Separator className="bg-secondary" />
 
                 {/* Automation & Safety Section */}
                 <div className="space-y-4">
@@ -604,8 +637,8 @@ export default function SettingsPage() {
                   <div className="space-y-3 text-xs">
                     <div className="flex items-center justify-between py-1.5">
                       <div>
-                        <p className="text-slate-200 font-medium">Pause Downloads on VPN Drop</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Automatically pause active transfers if the WireGuard tunnel goes down</p>
+                        <p className="text-foreground font-medium">Pause Downloads on VPN Drop</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Automatically pause active transfers if the WireGuard tunnel goes down</p>
                       </div>
                       <ToggleSwitch
                         label="Pause downloads on VPN drop"
@@ -615,8 +648,8 @@ export default function SettingsPage() {
                     </div>
                     <div className="flex items-center justify-between py-1.5">
                       <div>
-                        <p className="text-slate-200 font-medium">Auto-Disconnect VPN When Idle</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Disconnect after sustained idle time with no active or waiting downloads</p>
+                        <p className="text-foreground font-medium">Auto-Disconnect VPN When Idle</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Disconnect after sustained idle time with no active or waiting downloads</p>
                       </div>
                       <ToggleSwitch
                         label="Auto-disconnect VPN when idle"
@@ -626,8 +659,8 @@ export default function SettingsPage() {
                     </div>
                     <div className="flex items-center justify-between py-1.5">
                       <div>
-                        <p className="text-slate-200 font-medium">Auto-Extract Completed Archives</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Safely extract .zip and .tar archives (with zip-slip protection) on completion</p>
+                        <p className="text-foreground font-medium">Auto-Extract Completed Archives</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Safely extract .zip and .tar archives (with zip-slip protection) on completion</p>
                       </div>
                       <ToggleSwitch
                         label="Auto-extract completed archives"
@@ -637,8 +670,8 @@ export default function SettingsPage() {
                     </div>
                     <div className="flex items-center justify-between py-1.5">
                       <div>
-                        <p className="text-slate-200 font-medium">Delete Archive After Extract</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Remove source archive file only after extraction succeeds cleanly</p>
+                        <p className="text-foreground font-medium">Delete Archive After Extract</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Remove source archive file only after extraction succeeds cleanly</p>
                       </div>
                       <ToggleSwitch
                         label="Delete archive after extract"
@@ -648,8 +681,8 @@ export default function SettingsPage() {
                     </div>
                     <div className="flex items-center justify-between py-1.5">
                       <div>
-                        <p className="text-slate-200 font-medium">Enable Watch Folder</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Scan a folder for dropped .torrent and .magnet files and auto-queue them</p>
+                        <p className="text-foreground font-medium">Enable Watch Folder</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Scan a folder for dropped .torrent and .magnet files and auto-queue them</p>
                       </div>
                       <ToggleSwitch
                         label="Enable watch folder"
@@ -660,7 +693,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-1">
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-watch-folder" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-watch-folder" className="text-sm font-medium text-foreground block">
                         Watch Folder Path
                       </label>
                       <Input
@@ -669,11 +702,11 @@ export default function SettingsPage() {
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, watch_folder_path: e.target.value })}
                         placeholder="/downloads/watch"
                         disabled={!settings.watch_folder_enabled}
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5] disabled:opacity-50"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary disabled:opacity-50"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-jellyfin-url" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-jellyfin-url" className="text-sm font-medium text-foreground block">
                         Jellyfin / Media Refresh URL
                       </label>
                       <Input
@@ -681,11 +714,11 @@ export default function SettingsPage() {
                         value={settings.jellyfin_webhook_url || ''}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, jellyfin_webhook_url: e.target.value })}
                         placeholder="http://jellyfin.local:8096/Library/Refresh"
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-disk-guard" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-disk-guard" className="text-sm font-medium text-foreground block">
                         Disk Guard Min Free Space (GB)
                       </label>
                       <Input
@@ -697,12 +730,12 @@ export default function SettingsPage() {
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                           setSettings({ ...settings, disk_guard_min_free_gb: Math.max(0, parseInt(e.target.value) || 0) })
                         }
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
-                      <p className="text-xs text-slate-400">0 disables the guard. Rejects new downloads (HTTP 507) and pauses active tasks when free space drops below this threshold.</p>
+                      <p className="text-xs text-muted-foreground">0 disables the guard. Rejects new downloads (HTTP 507) and pauses active tasks when free space drops below this threshold.</p>
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-retention-days" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-retention-days" className="text-sm font-medium text-foreground block">
                         History Retention (Days, 0 = keep forever)
                       </label>
                       <Input
@@ -714,13 +747,13 @@ export default function SettingsPage() {
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                           setSettings({ ...settings, history_retention_days: Math.max(0, parseInt(e.target.value) || 0) })
                         }
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
                     </div>
                   </div>
                 </div>
 
-                <Separator className="bg-[#222533]/50" />
+                <Separator className="bg-secondary" />
 
                 {/* External Webhook Alerts Section */}
                 <div className="space-y-4">
@@ -735,7 +768,7 @@ export default function SettingsPage() {
                       size="sm"
                       disabled={isTestingWebhook}
                       onClick={handleTestWebhook}
-                      className="text-xs border-[#222533] text-slate-200 hover:bg-[#1a1f2e] rounded-xl gap-1.5 cursor-pointer"
+                      className="text-xs border-border text-foreground hover:bg-accent rounded-xl gap-1.5 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       {isTestingWebhook ? 'Sending...' : 'Test Webhook'}
@@ -743,7 +776,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-webhook-provider" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-webhook-provider" className="text-sm font-medium text-foreground block">
                         Provider
                       </label>
                       <select
@@ -752,7 +785,7 @@ export default function SettingsPage() {
                         onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                           setSettings({ ...settings, webhook_provider: e.target.value })
                         }
-                        className="w-full h-10 px-3 bg-[#111625]/60 border border-[#222533] text-slate-200 rounded-xl focus:ring-1 focus:ring-[#4f46e5] focus:outline-none"
+                        className="w-full h-10 px-3 bg-muted border border-border text-foreground rounded-xl focus:ring-1 focus:ring-primary focus:outline-none"
                       >
                         <option value="generic">Generic JSON Webhook</option>
                         <option value="discord">Discord Webhook</option>
@@ -762,7 +795,7 @@ export default function SettingsPage() {
                       </select>
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-webhook-url" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-webhook-url" className="text-sm font-medium text-foreground block">
                         Webhook / Endpoint URL
                       </label>
                       <Input
@@ -770,11 +803,11 @@ export default function SettingsPage() {
                         value={settings.webhook_url || ''}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, webhook_url: e.target.value })}
                         placeholder="https://ntfy.sh/my-topic or Discord/Slack URL"
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-webhook-chat-id" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-webhook-chat-id" className="text-sm font-medium text-foreground block">
                         Chat ID (Telegram)
                       </label>
                       <Input
@@ -782,11 +815,11 @@ export default function SettingsPage() {
                         value={settings.webhook_chat_id || ''}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, webhook_chat_id: e.target.value })}
                         placeholder="Optional Telegram chat_id"
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-webhook-token" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-webhook-token" className="text-sm font-medium text-foreground block">
                         Webhook / Bot Token (write-only)
                       </label>
                       <Input
@@ -800,13 +833,13 @@ export default function SettingsPage() {
                         }
                         value={webhookTokenInput}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setWebhookTokenInput(e.target.value)}
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
                     </div>
                   </div>
                 </div>
 
-                <Separator className="bg-[#222533]/50" />
+                <Separator className="bg-secondary" />
 
                 {/* VPN & Firewall Settings Section */}
                 <div className="space-y-4">
@@ -817,8 +850,8 @@ export default function SettingsPage() {
                   <div className="space-y-3 text-xs">
                     <div className="flex items-center justify-between py-2">
                       <div>
-                        <p className="text-slate-200 font-medium">Auto-Connect VPN on Startup</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Connect automatically to the selected server when the backend starts</p>
+                        <p className="text-foreground font-medium">Auto-Connect VPN on Startup</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Connect automatically to the selected server when the backend starts</p>
                       </div>
                       <ToggleSwitch
                         label="Auto-connect VPN on startup"
@@ -827,7 +860,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-vpn-server" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-vpn-server" className="text-sm font-medium text-foreground block">
                         Startup VPN Server
                       </label>
                       <select
@@ -837,7 +870,7 @@ export default function SettingsPage() {
                           setSettings({ ...settings, vpn_auto_connect_server: e.target.value })
                         }
                         disabled={!settings.vpn_auto_connect}
-                        className="w-full h-10 px-3 bg-[#111625]/60 border border-[#222533] text-slate-200 rounded-xl focus:ring-1 focus:ring-[#4f46e5] focus:outline-none disabled:opacity-50"
+                        className="w-full h-10 px-3 bg-muted border border-border text-foreground rounded-xl focus:ring-1 focus:ring-primary focus:outline-none disabled:opacity-50"
                       >
                         <option value="">Select a VPN server...</option>
                         {settings.vpn_auto_connect_server &&
@@ -855,8 +888,8 @@ export default function SettingsPage() {
                     </div>
                     <div className="flex items-center justify-between py-2">
                       <div>
-                        <p className="text-slate-200 font-medium">Auto-Enable Kill Switch on Startup</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Install iptables/ip6tables kill switch rules automatically when the backend starts</p>
+                        <p className="text-foreground font-medium">Auto-Enable Kill Switch on Startup</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Install iptables/ip6tables kill switch rules automatically when the backend starts</p>
                       </div>
                       <ToggleSwitch
                         label="Auto-enable kill switch on startup"
@@ -867,7 +900,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-rpc-secret" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                      <label htmlFor="settings-rpc-secret" className="text-sm font-medium text-foreground block">
                         Aria2 RPC Secret Token
                       </label>
                       <Input
@@ -881,16 +914,16 @@ export default function SettingsPage() {
                         }
                         value={rpcSecretInput}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRpcSecretInput(e.target.value)}
-                        className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                        className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                       />
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-muted-foreground">
                         Write-only token used by the backend to authenticate with aria2 (must match <code>rpc-secret</code> in <code>aria2.conf</code>).
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <Separator className="bg-[#222533]/50" />
+                <Separator className="bg-secondary" />
 
                 {/* Notifications Section */}
                 <div className="space-y-4">
@@ -909,7 +942,7 @@ export default function SettingsPage() {
                           Blocked
                         </span>
                       ) : notifPermission === 'unsupported' ? (
-                        <span className="text-xs font-bold px-2 py-1 rounded-lg bg-slate-500/10 text-slate-400 border border-slate-500/20">
+                        <span className="text-xs font-bold px-2 py-1 rounded-lg bg-slate-500/10 text-muted-foreground border border-slate-500/20">
                           Unsupported
                         </span>
                       ) : (
@@ -926,8 +959,8 @@ export default function SettingsPage() {
                   <div className="space-y-3 text-xs">
                     <div className="flex items-center justify-between py-2">
                       <div>
-                        <p className="text-slate-200 font-medium">Download Complete</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Notify when a download finishes successfully</p>
+                        <p className="text-foreground font-medium">Download Complete</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Notify when a download finishes successfully</p>
                       </div>
                       <ToggleSwitch
                         label="Notify on download complete"
@@ -937,8 +970,8 @@ export default function SettingsPage() {
                     </div>
                     <div className="flex items-center justify-between py-2">
                       <div>
-                        <p className="text-slate-200 font-medium">Download Error</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Notify when a download fails</p>
+                        <p className="text-foreground font-medium">Download Error</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Notify when a download fails</p>
                       </div>
                       <ToggleSwitch
                         label="Notify on download error"
@@ -948,8 +981,8 @@ export default function SettingsPage() {
                     </div>
                     <div className="flex items-center justify-between py-2">
                       <div>
-                        <p className="text-slate-200 font-medium">VPN Disconnect</p>
-                        <p className="text-xs text-slate-400 mt-0.5">Notify when VPN tunnel drops</p>
+                        <p className="text-foreground font-medium">VPN Disconnect</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Notify when VPN tunnel drops</p>
                       </div>
                       <ToggleSwitch
                         label="Notify on VPN disconnect"
@@ -961,7 +994,7 @@ export default function SettingsPage() {
                       <Button
                         type="button"
                         onClick={handleTestNotification}
-                        className="text-xs font-semibold px-3 py-2 h-auto bg-[#111625]/60 border border-[#222533] text-slate-300 hover:bg-[#1a1f2e] rounded-xl cursor-pointer"
+                        className="text-xs font-semibold px-3 py-2 h-auto bg-muted border border-border text-foreground hover:bg-accent rounded-xl cursor-pointer"
                       >
                         <Bell className="w-3.5 h-3.5 mr-1.5" />
                         Send Test Notification
@@ -970,10 +1003,13 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-2">
+                <div className="settings-save-bar flex items-center justify-between gap-4">
+                  <p className="text-xs text-muted-foreground hidden sm:block">
+                    Changes apply live to aria2 and persist in SQLite.
+                  </p>
                   <Button
                     type="submit"
-                    className="bg-[#4f46e5] hover:bg-[#4338ca] text-white font-semibold text-xs rounded-xl py-5 px-5 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 gap-1.5 cursor-pointer"
+                    className="bg-primary hover:brightness-110 text-primary-foreground font-semibold text-sm rounded-lg h-11 px-6 gap-2 cursor-pointer ml-auto"
                     disabled={isSaving}
                   >
                     <Save className="w-4 h-4" />
@@ -985,12 +1021,12 @@ export default function SettingsPage() {
           )}
 
           {/* Browser Extension API Token Card */}
-          <Card className="glass border-[#222533] p-6 space-y-4">
+          <Card className="glass border-border p-6 space-y-4">
             <div className="flex items-center gap-2 text-white font-bold text-sm tracking-wide">
               <Puzzle className="w-4 h-4 text-indigo-400" />
               Browser Extension & API Tokens
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted-foreground">
               Generate a revocable API token for the Download Gateway Chrome Extension or external scripts. Paste it into the extension&apos;s options page; manage or revoke issued tokens below.
             </p>
             <div className="space-y-3">
@@ -1000,7 +1036,7 @@ export default function SettingsPage() {
                   placeholder="Token label"
                   value={tokenLabel}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTokenLabel(e.target.value)}
-                  className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl sm:col-span-2"
+                  className="bg-muted border-border text-foreground rounded-xl sm:col-span-2"
                 />
                 <Input
                   aria-label="API token expiry in days"
@@ -1009,7 +1045,7 @@ export default function SettingsPage() {
                   max={365}
                   value={tokenExpiryDays}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTokenExpiryDays(parseInt(e.target.value) || 90)}
-                  className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl"
+                  className="bg-muted border-border text-foreground rounded-xl"
                 />
               </div>
               <div className="flex gap-2">
@@ -1017,7 +1053,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={handleGenerateToken}
                   disabled={isGeneratingToken}
-                  className="bg-[#4f46e5] hover:bg-[#4338ca] text-white font-semibold text-xs rounded-xl py-4 px-4 shadow-lg shadow-indigo-950/20 gap-1.5 cursor-pointer"
+                  className="bg-primary hover:brightness-110 text-primary-foreground font-semibold text-xs rounded-xl py-4 px-4 shadow-lg shadow-indigo-950/20 gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isGeneratingToken ? 'animate-spin' : ''}`} />
                   {isGeneratingToken ? 'Generating...' : 'Generate API Token'}
@@ -1029,13 +1065,13 @@ export default function SettingsPage() {
                     readOnly
                     aria-label="Generated API token"
                     value={apiToken}
-                    className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5] font-mono text-xs flex-1"
+                    className="bg-muted border-border text-foreground rounded-xl focus:ring-primary font-mono text-xs flex-1"
                   />
                   <Button
                     type="button"
                     aria-label="Copy API token"
                     onClick={handleCopyToken}
-                    className="bg-[#111625]/60 border border-[#222533] text-slate-300 hover:bg-[#1a1f2e] rounded-xl py-4 px-3 cursor-pointer"
+                    className="bg-muted border border-border text-foreground hover:bg-accent rounded-xl py-4 px-3 cursor-pointer"
                   >
                     {tokenCopied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                   </Button>
@@ -1048,19 +1084,19 @@ export default function SettingsPage() {
         {/* Change password card */}
         <div className="flex flex-col h-full">
           <form onSubmit={handlePasswordSubmit}>
-            <Card className="glass border-[#222533]">
+            <Card className="glass border-border">
               <CardHeader>
                 <CardTitle className="text-white font-bold text-base tracking-wide flex items-center gap-2">
                   <KeyRound className="w-5 h-5 text-indigo-400" />
                   Update Security
                 </CardTitle>
-                <CardDescription className="text-xs text-slate-400">
+                <CardDescription className="text-xs text-muted-foreground">
                   Modify account administrative password
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
                 <div className="space-y-1.5">
-                  <label htmlFor="settings-current-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                  <label htmlFor="settings-current-password" className="text-sm font-medium text-foreground block">
                     Current Password
                   </label>
                   <Input
@@ -1071,11 +1107,11 @@ export default function SettingsPage() {
                     value={currentPassword}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCurrentPassword(e.target.value)}
                     required
-                    className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                    className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="settings-new-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                  <label htmlFor="settings-new-password" className="text-sm font-medium text-foreground block">
                     New Password
                   </label>
                   <Input
@@ -1086,11 +1122,11 @@ export default function SettingsPage() {
                     value={newPassword}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPassword(e.target.value)}
                     required
-                    className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                    className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="settings-confirm-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                  <label htmlFor="settings-confirm-password" className="text-sm font-medium text-foreground block">
                     Confirm New Password
                   </label>
                   <Input
@@ -1101,13 +1137,13 @@ export default function SettingsPage() {
                     value={confirmPassword}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmPassword(e.target.value)}
                     required
-                    className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
+                    className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"
                   />
                 </div>
                 <div className="pt-2">
                   <Button
                     type="submit"
-                    className="w-full bg-[#4f46e5] hover:bg-[#4338ca] text-white font-semibold text-xs rounded-xl py-5 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 cursor-pointer"
+                    className="w-full bg-primary hover:brightness-110 text-primary-foreground font-semibold text-xs rounded-xl py-5 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 cursor-pointer"
                     disabled={changePasswordMutation.isPending}
                   >
                     Change Password

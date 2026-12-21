@@ -14,10 +14,10 @@ export default function ActiveDownloads() {
 
   return (
     <Card className="flex flex-col">
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row items-center justify-between gap-4">
         <div>
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Download className="w-4 h-4" style={{ color: 'oklch(0.70 0.20 270)' }} />
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Download className="w-4 h-4 text-primary" />
             Active Tasks
           </CardTitle>
           <CardDescription>Currently executing downloads</CardDescription>
@@ -25,34 +25,24 @@ export default function ActiveDownloads() {
 
         <Link
           to={ROUTES.DOWNLOADS}
-          className="flex items-center gap-1.5 text-xs font-semibold rounded-lg px-3 py-1.5 transition-all"
-          style={{
-            color: 'oklch(0.70 0.20 270)',
-            background: 'oklch(0.58 0.24 270 / 0.10)',
-            border: '1px solid oklch(0.58 0.24 270 / 0.22)',
-          }}
+          className="flex items-center gap-1.5 h-9 text-sm font-semibold rounded-lg px-3.5 bg-primary/15 text-primary border border-primary/35 hover:bg-primary/25 transition-colors shrink-0"
         >
-          View All <ArrowRight className="w-3.5 h-3.5" />
+          View All <ArrowRight className="w-4 h-4" />
         </Link>
       </CardHeader>
 
       <CardContent className="flex-1 min-h-[200px] flex flex-col justify-center">
         {isLoading ? (
           <div className="flex items-center justify-center py-10">
-            <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'oklch(0.58 0.24 270)' }} />
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
           </div>
         ) : activeItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3"
-              style={{ background: 'oklch(0.14 0.020 255 / 0.70)', border: '1px solid oklch(0.24 0.03 255 / 0.45)' }}
-            >
-              <Inbox className="w-6 h-6" style={{ color: 'oklch(0.42 0.04 255)' }} />
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3 bg-muted border border-border">
+              <Inbox className="w-6 h-6 text-muted-foreground" />
             </div>
-            <p className="text-sm font-semibold" style={{ color: 'oklch(0.65 0.03 255)' }}>
-              Queue is empty
-            </p>
-            <p className="text-xs mt-1" style={{ color: 'oklch(0.42 0.04 255)' }}>
+            <p className="text-base font-semibold text-foreground">Queue is empty</p>
+            <p className="text-sm mt-1 text-muted-foreground">
               Add a URL or magnet link to get started
             </p>
           </div>
@@ -66,63 +56,37 @@ export default function ActiveDownloads() {
               return (
                 <div
                   key={d.gid}
-                  className="p-3 rounded-xl space-y-2.5 transition-all duration-150"
-                  style={{
-                    background: 'oklch(0.09 0.018 255 / 0.65)',
-                    border: '1px solid oklch(0.22 0.03 255 / 0.50)',
-                  }}
+                  className="p-4 rounded-xl space-y-2.5 bg-muted/60 border border-border"
                 >
-                  {/* Name & speed row */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="text-xs font-semibold truncate flex-1"
-                      style={{ color: 'oklch(0.88 0.012 255)' }}
-                    >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-semibold text-foreground truncate flex-1">
                       {d.name || 'Unnamed Download'}
                     </span>
                     {d.status === 'active' && (
-                      <span
-                        className="text-xs font-bold font-mono shrink-0"
-                        style={{ color: 'oklch(0.70 0.17 155)' }}
-                      >
+                      <span className="text-sm font-bold font-mono tabular-nums shrink-0 text-emerald-400">
                         ↓ {formatSpeed(d.download_speed)}
                       </span>
                     )}
                     {d.status === 'waiting' && (
-                      <span
-                        className="text-xs font-bold uppercase px-2 py-0.5 rounded-md"
-                        style={{
-                          color: 'oklch(0.75 0.16 80)',
-                          background: 'oklch(0.75 0.16 80 / 0.12)',
-                          border: '1px solid oklch(0.75 0.16 80 / 0.25)',
-                        }}
-                      >
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-400">
                         Queued
                       </span>
                     )}
                   </div>
 
-                  {/* Progress bar */}
-                  <div className="space-y-1">
-                    <div
-                      className="h-1.5 rounded-full overflow-hidden"
-                      style={{ background: 'oklch(0.17 0.025 255 / 0.80)' }}
-                    >
+                  <div className="space-y-1.5">
+                    <div className="h-2 rounded-full overflow-hidden bg-secondary">
                       <div
-                        className="h-full rounded-full transition-all duration-700"
+                        className="h-full rounded-full transition-all duration-500"
                         style={{
                           width: `${pct}%`,
-                          background: d.status === 'active'
-                            ? 'linear-gradient(90deg, oklch(0.60 0.18 155), oklch(0.68 0.17 165))'
-                            : 'linear-gradient(90deg, oklch(0.60 0.22 270), oklch(0.62 0.20 290))',
+                          background: d.status === 'active' ? 'var(--term-green)' : 'var(--primary)',
                         }}
                       />
                     </div>
-                    <div className="flex justify-between text-xs font-bold font-mono">
-                      <span style={{ color: 'oklch(0.42 0.04 255)' }}>
-                        {pct.toFixed(1)}%
-                      </span>
-                      <span style={{ color: 'oklch(0.42 0.04 255)' }}>
+                    <div className="flex justify-between text-xs font-medium font-mono tabular-nums text-muted-foreground">
+                      <span>{pct.toFixed(1)}%</span>
+                      <span>
                         {formatBytes(d.completed_length)} / {formatBytes(d.total_length)}
                       </span>
                     </div>
