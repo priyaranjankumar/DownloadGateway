@@ -79,7 +79,7 @@ export default function VPNStatusCard() {
           {/* Status badge */}
           <div
             className={cn(
-              'px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider select-none',
+              'px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider select-none',
             )}
             style={connected
               ? { background:'oklch(0.68 0.17 155 / 0.12)', color:'oklch(0.72 0.17 155)', border:'1px solid oklch(0.68 0.17 155 / 0.28)' }
@@ -143,7 +143,7 @@ export default function VPNStatusCard() {
         {!connected && servers && servers.length > 0 && (
           <div className="space-y-1.5">
             <label
-              className="text-[10px] font-bold uppercase tracking-widest block"
+              className="text-xs font-bold uppercase tracking-widest block"
               style={{ color: 'oklch(0.45 0.04 255)' }}
             >
               Select Server
@@ -215,7 +215,7 @@ function Stat({
   return (
     <div className="space-y-1">
       <div
-        className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider"
+        className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider"
         style={{ color: 'oklch(0.42 0.04 255)' }}
       >
         {icon}

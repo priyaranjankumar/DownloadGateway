@@ -56,7 +56,7 @@ function OnboardingChecklist() {
                 // ignore storage quota errors
               }
             }}
-            className="text-slate-500 hover:text-white cursor-pointer"
+            className="text-slate-400 hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -72,9 +72,9 @@ function OnboardingChecklist() {
               {s.done ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               ) : (
-                <Circle className="w-4 h-4 text-slate-500 shrink-0" />
+                <Circle className="w-4 h-4 text-slate-400 shrink-0" />
               )}
-              <span className={s.done ? 'line-through text-slate-500' : 'text-slate-200 font-medium'}>
+              <span className={s.done ? 'line-through text-slate-400' : 'text-slate-200 font-medium'}>
                 {s.label}
               </span>
             </button>

@@ -98,22 +98,22 @@ export function DownloadDetailDrawer({
           <SheetTitle className="text-white font-bold text-base truncate pr-6">
             {info?.name || gid || 'Download Details'}
           </SheetTitle>
-          <SheetDescription className="text-xs font-mono text-slate-500">
+          <SheetDescription className="text-xs font-mono text-slate-400">
             GID: {gid}
           </SheetDescription>
         </SheetHeader>
 
         {isLoading || !info ? (
-          <div className="py-12 text-center text-xs text-slate-500">Loading details…</div>
+          <div className="py-12 text-center text-xs text-slate-400">Loading details…</div>
         ) : (
           <div className="space-y-5 pt-4 text-xs">
             <div className="space-y-1.5">
-              <div className="flex justify-between text-[11px] font-mono">
+              <div className="flex justify-between text-xs font-mono">
                 <span className="uppercase font-bold text-indigo-300">{info.status}</span>
                 <span>{pct.toFixed(1)}% ({formatBytes(info.completed_length)} / {formatBytes(info.total_length)})</span>
               </div>
               <Progress value={pct} className="h-1.5" />
-              <div className="flex justify-between text-[11px] text-slate-400 font-mono">
+              <div className="flex justify-between text-xs text-slate-400 font-mono">
                 <span>↓ {formatSpeed(info.download_speed)}</span>
                 <span>↑ {formatSpeed(info.upload_speed)}</span>
               </div>
@@ -121,18 +121,18 @@ export function DownloadDetailDrawer({
 
             <div className="grid grid-cols-1 gap-2 bg-[#111625]/50 border border-[#222533]/50 rounded-xl p-3">
               <div>
-                <span className="text-[10px] uppercase text-slate-500 font-bold block">Directory</span>
+                <span className="text-xs uppercase text-slate-400 font-bold block">Directory</span>
                 <span className="font-mono text-slate-300 break-all">{info.dir || '—'}</span>
               </div>
               {info.uri && (
                 <div>
-                  <span className="text-[10px] uppercase text-slate-500 font-bold block">Source URI</span>
+                  <span className="text-xs uppercase text-slate-400 font-bold block">Source URI</span>
                   <span className="font-mono text-slate-300 break-all">{info.uri}</span>
                 </div>
               )}
               {info.info_hash && (
                 <div>
-                  <span className="text-[10px] uppercase text-slate-500 font-bold block">Info Hash</span>
+                  <span className="text-xs uppercase text-slate-400 font-bold block">Info Hash</span>
                   <span className="font-mono text-slate-300 break-all">{info.info_hash}</span>
                 </div>
               )}
@@ -145,7 +145,7 @@ export function DownloadDetailDrawer({
 
             {/* Per-download speed limit */}
             <div className="space-y-2">
-              <label className="text-[10px] uppercase text-slate-500 font-bold block">
+              <label className="text-xs uppercase text-slate-400 font-bold block">
                 Per-Task Download Limit (KB/s, empty = unlimited)
               </label>
               <div className="flex gap-2">
@@ -176,7 +176,7 @@ export function DownloadDetailDrawer({
             {data.files.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-[10px] uppercase text-slate-500 font-bold">
+                  <h4 className="text-xs uppercase text-slate-400 font-bold">
                     Files ({data.files.length})
                   </h4>
                   {info.is_torrent && data.files.length > 1 && (
@@ -189,7 +189,7 @@ export function DownloadDetailDrawer({
                           'select-file': Array.from(selectedIndexes).sort((a, b) => Number(a) - Number(b)).join(','),
                         })
                       }
-                      className="h-7 text-[11px] bg-primary/20 text-indigo-300 border border-primary/30 cursor-pointer"
+                      className="h-7 text-xs bg-primary/20 text-indigo-300 border border-primary/30 cursor-pointer"
                     >
                       Save File Selection
                     </Button>
@@ -218,10 +218,10 @@ export function DownloadDetailDrawer({
                             }}
                           />
                         )}
-                        <span className="flex-1 truncate font-mono text-[11px]" title={f.path}>
+                        <span className="flex-1 truncate font-mono text-xs" title={f.path}>
                           {f.path.split('/').pop() || f.path}
                         </span>
-                        <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                        <span className="text-xs font-mono text-slate-400 shrink-0">
                           {formatBytes(fileLen)}
                         </span>
                       </label>
@@ -234,13 +234,13 @@ export function DownloadDetailDrawer({
             {/* Peers */}
             {info.is_torrent && (
               <div className="space-y-2">
-                <h4 className="text-[10px] uppercase text-slate-500 font-bold">
+                <h4 className="text-xs uppercase text-slate-400 font-bold">
                   Peers ({data.peers.length})
                 </h4>
                 {data.peers.length === 0 ? (
-                  <p className="text-[11px] text-slate-500">No connected peers.</p>
+                  <p className="text-xs text-slate-400">No connected peers.</p>
                 ) : (
-                  <div className="max-h-40 overflow-y-auto divide-y divide-[#222533]/40 border border-[#222533]/50 rounded-xl text-[11px] font-mono">
+                  <div className="max-h-40 overflow-y-auto divide-y divide-[#222533]/40 border border-[#222533]/50 rounded-xl text-xs font-mono">
                     {data.peers.map((p, i) => (
                       <div key={`${p.ip}:${p.port}-${i}`} className="flex justify-between px-3 py-1.5">
                         <span className="text-slate-300">{p.ip}:{p.port}</span>

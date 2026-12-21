@@ -88,7 +88,7 @@ function SpeedLimitInput({
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+      <label htmlFor={id} className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
         {label}
       </label>
       <div className="flex gap-2">
@@ -408,7 +408,7 @@ export default function SettingsPage() {
       {/* Top Title */}
       <div>
         <h1 className="text-xl font-bold text-white tracking-wide">Application Settings</h1>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-400">
           Configure appearance, file paths, bandwidth rules, automation, webhooks, and security credentials.
         </p>
       </div>
@@ -419,7 +419,7 @@ export default function SettingsPage() {
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-20 bg-[#0c101d]/20 border border-[#222533]/40 rounded-2xl">
               <div className="w-10 h-10 border-4 border-[#4f46e5] border-t-transparent rounded-full animate-spin" />
-              <p className="mt-4 text-slate-500 text-xs font-semibold">Reading configuration records...</p>
+              <p className="mt-4 text-slate-400 text-xs font-semibold">Reading configuration records...</p>
             </div>
           ) : (
             <form onSubmit={handleSaveSettings}>
@@ -432,7 +432,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div className="space-y-1.5">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Theme Mode
                       </span>
                       <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Theme mode">
@@ -456,13 +456,13 @@ export default function SettingsPage() {
                         ))}
                       </div>
                       {currentTheme === 'system' && (
-                        <p className="text-[10px] text-slate-500">
+                        <p className="text-xs text-slate-400">
                           Following OS preference ({osPrefersDark ? 'Dark' : 'Light'}).
                         </p>
                       )}
                     </div>
                     <div className="space-y-1.5">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Accent Color
                       </span>
                       <div className="flex items-center gap-2 pt-1" role="group" aria-label="Accent color">
@@ -498,7 +498,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-download-dir" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-download-dir" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Default Download Folder
                       </label>
                       <Input
@@ -510,7 +510,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-max-concurrent" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-max-concurrent" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Max Concurrent Tasks
                       </label>
                       <Input
@@ -523,7 +523,7 @@ export default function SettingsPage() {
                         placeholder="Unavailable when aria2 is offline"
                         className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
                       />
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-xs text-slate-400">
                         Extra downloads wait in the queue and auto-start as active tasks finish. Lowering this limit lets running tasks finish first.
                       </p>
                     </div>
@@ -550,12 +550,12 @@ export default function SettingsPage() {
                     <Clock className="w-4 h-4 text-indigo-400" />
                     Bandwidth Scheduling
                   </div>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-400">
                     Auto-apply different speed limits based on time-of-day. Set 0 for unlimited.
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-bw-day-start" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-bw-day-start" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Day Window Start
                       </label>
                       <Input
@@ -567,7 +567,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-bw-day-end" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-bw-day-end" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Day Window End
                       </label>
                       <Input
@@ -605,7 +605,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between py-1.5">
                       <div>
                         <p className="text-slate-200 font-medium">Pause Downloads on VPN Drop</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Automatically pause active transfers if the WireGuard tunnel goes down</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Automatically pause active transfers if the WireGuard tunnel goes down</p>
                       </div>
                       <ToggleSwitch
                         label="Pause downloads on VPN drop"
@@ -616,7 +616,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between py-1.5">
                       <div>
                         <p className="text-slate-200 font-medium">Auto-Disconnect VPN When Idle</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Disconnect after sustained idle time with no active or waiting downloads</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Disconnect after sustained idle time with no active or waiting downloads</p>
                       </div>
                       <ToggleSwitch
                         label="Auto-disconnect VPN when idle"
@@ -627,7 +627,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between py-1.5">
                       <div>
                         <p className="text-slate-200 font-medium">Auto-Extract Completed Archives</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Safely extract .zip and .tar archives (with zip-slip protection) on completion</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Safely extract .zip and .tar archives (with zip-slip protection) on completion</p>
                       </div>
                       <ToggleSwitch
                         label="Auto-extract completed archives"
@@ -638,7 +638,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between py-1.5">
                       <div>
                         <p className="text-slate-200 font-medium">Delete Archive After Extract</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Remove source archive file only after extraction succeeds cleanly</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Remove source archive file only after extraction succeeds cleanly</p>
                       </div>
                       <ToggleSwitch
                         label="Delete archive after extract"
@@ -649,7 +649,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between py-1.5">
                       <div>
                         <p className="text-slate-200 font-medium">Enable Watch Folder</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Scan a folder for dropped .torrent and .magnet files and auto-queue them</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Scan a folder for dropped .torrent and .magnet files and auto-queue them</p>
                       </div>
                       <ToggleSwitch
                         label="Enable watch folder"
@@ -660,7 +660,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-1">
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-watch-folder" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-watch-folder" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Watch Folder Path
                       </label>
                       <Input
@@ -673,7 +673,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-jellyfin-url" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-jellyfin-url" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Jellyfin / Media Refresh URL
                       </label>
                       <Input
@@ -685,7 +685,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-disk-guard" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-disk-guard" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Disk Guard Min Free Space (GB)
                       </label>
                       <Input
@@ -699,10 +699,10 @@ export default function SettingsPage() {
                         }
                         className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
                       />
-                      <p className="text-[10px] text-slate-500">0 disables the guard. Rejects new downloads (HTTP 507) and pauses active tasks when free space drops below this threshold.</p>
+                      <p className="text-xs text-slate-400">0 disables the guard. Rejects new downloads (HTTP 507) and pauses active tasks when free space drops below this threshold.</p>
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-retention-days" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-retention-days" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         History Retention (Days, 0 = keep forever)
                       </label>
                       <Input
@@ -743,7 +743,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-webhook-provider" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-webhook-provider" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Provider
                       </label>
                       <select
@@ -762,7 +762,7 @@ export default function SettingsPage() {
                       </select>
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-webhook-url" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-webhook-url" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Webhook / Endpoint URL
                       </label>
                       <Input
@@ -774,7 +774,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-webhook-chat-id" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-webhook-chat-id" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Chat ID (Telegram)
                       </label>
                       <Input
@@ -786,7 +786,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-webhook-token" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-webhook-token" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Webhook / Bot Token (write-only)
                       </label>
                       <Input
@@ -818,7 +818,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between py-2">
                       <div>
                         <p className="text-slate-200 font-medium">Auto-Connect VPN on Startup</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Connect automatically to the selected server when the backend starts</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Connect automatically to the selected server when the backend starts</p>
                       </div>
                       <ToggleSwitch
                         label="Auto-connect VPN on startup"
@@ -827,7 +827,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-vpn-server" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-vpn-server" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Startup VPN Server
                       </label>
                       <select
@@ -856,7 +856,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between py-2">
                       <div>
                         <p className="text-slate-200 font-medium">Auto-Enable Kill Switch on Startup</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Install iptables/ip6tables kill switch rules automatically when the backend starts</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Install iptables/ip6tables kill switch rules automatically when the backend starts</p>
                       </div>
                       <ToggleSwitch
                         label="Auto-enable kill switch on startup"
@@ -867,7 +867,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
                     <div className="space-y-1.5">
-                      <label htmlFor="settings-rpc-secret" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      <label htmlFor="settings-rpc-secret" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Aria2 RPC Secret Token
                       </label>
                       <Input
@@ -883,7 +883,7 @@ export default function SettingsPage() {
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRpcSecretInput(e.target.value)}
                         className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
                       />
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-xs text-slate-400">
                         Write-only token used by the backend to authenticate with aria2 (must match <code>rpc-secret</code> in <code>aria2.conf</code>).
                       </p>
                     </div>
@@ -901,22 +901,22 @@ export default function SettingsPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {notifPermission === 'granted' ? (
-                        <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span className="text-xs font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                           Enabled
                         </span>
                       ) : notifPermission === 'denied' ? (
-                        <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20">
+                        <span className="text-xs font-bold px-2 py-1 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20">
                           Blocked
                         </span>
                       ) : notifPermission === 'unsupported' ? (
-                        <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-500/10 text-slate-400 border border-slate-500/20">
+                        <span className="text-xs font-bold px-2 py-1 rounded-lg bg-slate-500/10 text-slate-400 border border-slate-500/20">
                           Unsupported
                         </span>
                       ) : (
                         <Button
                           type="button"
                           onClick={handleRequestPermission}
-                          className="text-[10px] font-bold px-2.5 py-1 h-auto bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 rounded-lg cursor-pointer"
+                          className="text-xs font-bold px-2.5 py-1 h-auto bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 rounded-lg cursor-pointer"
                         >
                           Enable
                         </Button>
@@ -927,7 +927,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between py-2">
                       <div>
                         <p className="text-slate-200 font-medium">Download Complete</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Notify when a download finishes successfully</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Notify when a download finishes successfully</p>
                       </div>
                       <ToggleSwitch
                         label="Notify on download complete"
@@ -938,7 +938,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between py-2">
                       <div>
                         <p className="text-slate-200 font-medium">Download Error</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Notify when a download fails</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Notify when a download fails</p>
                       </div>
                       <ToggleSwitch
                         label="Notify on download error"
@@ -949,7 +949,7 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between py-2">
                       <div>
                         <p className="text-slate-200 font-medium">VPN Disconnect</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">Notify when VPN tunnel drops</p>
+                        <p className="text-xs text-slate-400 mt-0.5">Notify when VPN tunnel drops</p>
                       </div>
                       <ToggleSwitch
                         label="Notify on VPN disconnect"
@@ -990,7 +990,7 @@ export default function SettingsPage() {
               <Puzzle className="w-4 h-4 text-indigo-400" />
               Browser Extension & API Tokens
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-400">
               Generate a revocable API token for the Download Gateway Chrome Extension or external scripts. Paste it into the extension&apos;s options page; manage or revoke issued tokens below.
             </p>
             <div className="space-y-3">
@@ -1029,7 +1029,7 @@ export default function SettingsPage() {
                     readOnly
                     aria-label="Generated API token"
                     value={apiToken}
-                    className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5] font-mono text-[11px] flex-1"
+                    className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5] font-mono text-xs flex-1"
                   />
                   <Button
                     type="button"
@@ -1054,13 +1054,13 @@ export default function SettingsPage() {
                   <KeyRound className="w-5 h-5 text-indigo-400" />
                   Update Security
                 </CardTitle>
-                <CardDescription className="text-xs text-slate-500">
+                <CardDescription className="text-xs text-slate-400">
                   Modify account administrative password
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
                 <div className="space-y-1.5">
-                  <label htmlFor="settings-current-password" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  <label htmlFor="settings-current-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                     Current Password
                   </label>
                   <Input
@@ -1075,7 +1075,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="settings-new-password" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  <label htmlFor="settings-new-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                     New Password
                   </label>
                   <Input
@@ -1090,7 +1090,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="settings-confirm-password" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  <label htmlFor="settings-confirm-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                     Confirm New Password
                   </label>
                   <Input

@@ -76,7 +76,7 @@ export default function LogViewer() {
             <Terminal className="w-5 h-5 text-indigo-400" />
             Live Logs
           </CardTitle>
-          <CardDescription className="text-xs text-slate-500">
+          <CardDescription className="text-xs text-slate-400">
             Inspect historical tails or stream live over WebSocket.
           </CardDescription>
         </div>
@@ -133,12 +133,12 @@ export default function LogViewer() {
 
         <div
           ref={logContainerRef}
-          className="flex-1 min-h-[420px] max-h-[60vh] overflow-y-auto rounded-2xl bg-[#0a0e1a] border border-[#222533]/60 p-4 font-mono text-[11px] leading-relaxed text-slate-300 space-y-0.5"
+          className="flex-1 min-h-[420px] max-h-[60vh] overflow-y-auto rounded-2xl bg-[#0a0e1a] border border-[#222533]/60 p-4 font-mono text-xs leading-relaxed text-slate-300 space-y-0.5"
         >
           {isLoading ? (
-            <p className="text-slate-500">Loading log lines...</p>
+            <p className="text-slate-400">Loading log lines...</p>
           ) : filteredLines.length === 0 ? (
-            <p className="text-slate-500">No log lines matched.</p>
+            <p className="text-slate-400">No log lines matched.</p>
           ) : (
             filteredLines.map((line, i) => (
               <div key={i} className="whitespace-pre-wrap break-words hover:bg-white/[0.03] px-1 rounded">

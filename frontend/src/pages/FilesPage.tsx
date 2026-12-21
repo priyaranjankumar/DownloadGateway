@@ -6,7 +6,7 @@ export default function FilesPage() {
       {/* Top Header */}
       <div>
         <h1 className="text-xl font-bold text-white tracking-wide">File Browser</h1>
-        <p className="text-xs text-slate-500">Explore, rename, and clean up completed files inside the download directories.</p>
+        <p className="text-xs text-slate-400">Explore, rename, and clean up completed files inside the download directories.</p>
       </div>
 
       {/* File Browser Grid */}

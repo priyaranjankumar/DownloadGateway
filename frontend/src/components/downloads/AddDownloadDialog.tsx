@@ -300,7 +300,7 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
               <Sparkles className="w-5 h-5 text-indigo-400" />
               Add New Download Task
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-400">
               Submit HTTP/FTP links, magnet URIs, or upload .torrent files directly.
             </DialogDescription>
           </DialogHeader>
@@ -324,7 +324,7 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
             </TabsList>
 
             <TabsContent value="uris" className="space-y-3">
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                 Resource URLs (one per line)
               </label>
               <textarea
@@ -335,8 +335,8 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
               />
               <div className="flex items-center justify-between gap-3 pt-1">
                 <div>
-                  <p className="text-[11px] font-semibold text-slate-300">Each line is a separate download</p>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-xs font-semibold text-slate-300">Each line is a separate download</p>
+                  <p className="text-xs text-slate-400">
                     {separateLines
                       ? 'Lines are queued one by one in order.'
                       : 'Lines are treated as mirrors for a single download.'}
@@ -351,18 +351,18 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
             </TabsContent>
 
             <TabsContent value="torrent" className="space-y-3">
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                 Torrent File (.torrent)
               </label>
               <div
                 className="border-2 border-dashed border-[#222533] hover:border-[#4f46e5]/40 rounded-2xl p-6 text-center cursor-pointer bg-[#111625]/30 hover:bg-[#111625]/60 transition-colors flex flex-col items-center justify-center space-y-2"
                 onClick={() => fileInputRef.current?.click()}
               >
-                <FileUp className="w-8 h-8 text-slate-500" />
+                <FileUp className="w-8 h-8 text-slate-400" />
                 <p className="text-xs text-slate-300 font-semibold">
                   {torrentName || 'Click to select or drop a torrent file here'}
                 </p>
-                <p className="text-[10px] text-slate-500">Supports .torrent binary file format</p>
+                <p className="text-xs text-slate-400">Supports .torrent binary file format</p>
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -375,18 +375,18 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
 
             {/* Download Location */}
             <div className="space-y-1.5 border-t border-[#222533]/40 pt-4">
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                 Download To (Optional)
               </label>
               {foldersLoading ? (
-                <div className="flex items-center gap-2 bg-[#111625]/60 border border-[#222533] rounded-xl p-3 text-xs text-slate-500">
+                <div className="flex items-center gap-2 bg-[#111625]/60 border border-[#222533] rounded-xl p-3 text-xs text-slate-400">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   Loading folders…
                 </div>
               ) : (
                 <Select value={downloadDir || '__default__'} onValueChange={(v) => setDownloadDir(!v || v === '__default__' ? '' : v)}>
                   <SelectTrigger className="w-full bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl py-5 text-xs hover:bg-[#111625] cursor-pointer">
-                    <FolderOpen className="w-4 h-4 text-slate-500 shrink-0" />
+                    <FolderOpen className="w-4 h-4 text-slate-400 shrink-0" />
                     <SelectValue placeholder="Default (/downloads)" />
                   </SelectTrigger>
                   <SelectContent className="bg-[#0f1320] border-[#222533] text-slate-200 rounded-xl">
@@ -396,7 +396,7 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
                     {dirGroups.filter((g) => g && g.root).map((group, idx) => (
                       <SelectGroup key={group.root}>
                         {idx > 0 && <SelectSeparator />}
-                        <SelectLabel className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                        <SelectLabel className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                           {group.root}
                         </SelectLabel>
                         <SelectItem
@@ -424,7 +424,7 @@ export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDow
             {/* Schedule Toggle */}
             <div className="space-y-2 border-t border-[#222533]/40 pt-4">
               <div className="flex items-center justify-between">
-                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5" />
                   Schedule for Later
                 </label>

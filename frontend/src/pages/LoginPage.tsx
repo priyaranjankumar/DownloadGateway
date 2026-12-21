@@ -117,7 +117,7 @@ export default function LoginPage() {
           <CardTitle className="text-white font-black text-xl tracking-wide">
             {isRegistering ? 'Setup Admin Account' : 'Download Gateway'}
           </CardTitle>
-          <CardDescription className="text-xs text-slate-500 mt-1">
+          <CardDescription className="text-xs text-slate-400 mt-1">
             {isRegistering
               ? 'Create the first administrative account to secure your gateway'
               : 'Sign in to access your download client and VPN controls'}
@@ -127,11 +127,11 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Username */}
             <div className="space-y-1.5 text-xs text-slate-400">
-              <label htmlFor="login-username" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <label htmlFor="login-username" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                 Username
               </label>
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
                   id="login-username"
                   name="username"
@@ -151,11 +151,11 @@ export default function LoginPage() {
 
             {/* Password */}
             <div className="space-y-1.5 text-xs text-slate-400">
-              <label htmlFor="login-password" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <label htmlFor="login-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
                   id="login-password"
                   name="password"
@@ -174,11 +174,11 @@ export default function LoginPage() {
             {/* Confirm Password (Setup mode) */}
             {isRegistering && (
               <div className="space-y-1.5 text-xs text-slate-400">
-                <label htmlFor="login-confirm-password" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                <label htmlFor="login-confirm-password" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                   Confirm Password
                 </label>
                 <div className="relative">
-                  <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
+                  <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <Input
                     id="login-confirm-password"
                     name="confirm-password"

@@ -9,7 +9,7 @@ export default function VPNPage() {
       {/* Top Header */}
       <div>
         <h1 className="text-xl font-bold text-white tracking-wide">VPN Manager</h1>
-        <p className="text-xs text-slate-500">Configure WireGuard connections, view exit locations, and manage firewall protection.</p>
+        <p className="text-xs text-slate-400">Configure WireGuard connections, view exit locations, and manage firewall protection.</p>
       </div>
 
       {/* Main Grid */}

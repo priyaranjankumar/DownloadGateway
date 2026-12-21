@@ -283,7 +283,7 @@ export default function FileBrowser() {
     const parts = currentPath.split('/').filter(Boolean)
     return (
       <div className="flex items-center gap-1 text-xs text-slate-400 font-medium select-none bg-[#111625]/40 py-2.5 px-4 rounded-xl border border-[#222533]/30 overflow-x-auto">
-        <button type="button" onClick={() => navigateTo('')} className="flex items-center gap-1 text-slate-500 hover:text-white transition-colors cursor-pointer shrink-0">
+        <button type="button" onClick={() => navigateTo('')} className="flex items-center gap-1 text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0">
           <Home className="w-4 h-4" />
           <span>Root</span>
         </button>
@@ -291,7 +291,7 @@ export default function FileBrowser() {
           const path = parts.slice(0, index + 1).join('/')
           return (
             <div key={path} className="flex items-center gap-1 shrink-0">
-              <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
               <button type="button" onClick={() => navigateTo(path)} className="hover:text-white transition-colors cursor-pointer font-semibold text-slate-300">
                 {p}
               </button>
@@ -314,7 +314,7 @@ export default function FileBrowser() {
             <HardDrive className="w-5 h-5 text-indigo-400" />
             File Sandbox
           </CardTitle>
-          <CardDescription className="text-xs text-slate-500">
+          <CardDescription className="text-xs text-slate-400">
             Browse, preview, extract, move, and download items under {displayRoot}
           </CardDescription>
         </div>
@@ -365,7 +365,7 @@ export default function FileBrowser() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 flex-1">
             <div className="relative max-w-xs w-full">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 placeholder="Filter files..."
                 value={search}
@@ -409,10 +409,10 @@ export default function FileBrowser() {
         {/* Storage sizes breakdown */}
         {showSizes && sizes.length > 0 && (
           <div className="border border-[#222533]/50 rounded-2xl p-4 bg-[#0c101d]/50 space-y-2">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Largest Entries Here</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Largest Entries Here</p>
             {sizes.slice(0, 8).map((s) => (
               <div key={s.path} className="space-y-1">
-                <div className="flex justify-between text-[11px] font-mono">
+                <div className="flex justify-between text-xs font-mono">
                   <span className="truncate text-slate-200">{s.name}</span>
                   <span className="text-slate-400 shrink-0">{formatBytes(s.size)}</span>
                 </div>
@@ -423,15 +423,15 @@ export default function FileBrowser() {
         )}
 
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-24 text-xs text-slate-500 font-semibold h-60">
+          <div className="flex flex-col items-center justify-center py-24 text-xs text-slate-400 font-semibold h-60">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-3" />
             Reading sandbox path...
           </div>
         ) : filteredFiles.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center text-slate-500 h-60 border border-dashed border-[#222533]/50 rounded-2xl">
-            <Inbox className="w-10 h-10 text-slate-600 mb-2 stroke-[1.2]" />
+          <div className="flex flex-col items-center justify-center py-20 text-center text-slate-400 h-60 border border-dashed border-[#222533]/50 rounded-2xl">
+            <Inbox className="w-10 h-10 text-slate-400 mb-2 stroke-[1.2]" />
             <p className="text-sm font-semibold text-slate-400">Empty directory</p>
-            <p className="text-[11px] max-w-[200px] mt-1">No files or folders match here.</p>
+            <p className="text-xs max-w-[200px] mt-1">No files or folders match here.</p>
           </div>
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -457,7 +457,7 @@ export default function FileBrowser() {
                 >
                   {file.is_dir ? <Folder className="w-8 h-8 text-indigo-400 fill-indigo-500/20" /> : <File className="w-8 h-8 text-slate-400" />}
                   <span className="text-xs font-medium text-slate-200 truncate w-full" title={file.name}>{file.name}</span>
-                  <span className="text-[10px] font-mono text-slate-500">{file.is_dir ? `${file.children_count ?? 0} items` : formatBytes(file.size ?? 0)}</span>
+                  <span className="text-xs font-mono text-slate-400">{file.is_dir ? `${file.children_count ?? 0} items` : formatBytes(file.size ?? 0)}</span>
                 </button>
               </div>
             ))}
@@ -466,7 +466,7 @@ export default function FileBrowser() {
           <div className="border border-[#222533]/30 rounded-2xl overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs text-slate-300">
               <thead>
-                <tr className="border-b border-[#222533]/50 bg-[#0c101d]/60 text-slate-400 text-[10px] font-bold uppercase tracking-wider select-none">
+                <tr className="border-b border-[#222533]/50 bg-[#0c101d]/60 text-slate-400 text-xs font-bold uppercase tracking-wider select-none">
                   <th className="px-4 py-4 w-8"></th>
                   <th className="px-4 py-4">Name</th>
                   <th className="px-4 py-4">Size</th>
@@ -503,7 +503,7 @@ export default function FileBrowser() {
                     <td className="px-4 py-3.5 text-slate-400 font-medium whitespace-nowrap">
                       {file.modified ? (
                         <span className="flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-slate-500" />
+                          <Clock className="w-3.5 h-3.5 text-slate-400" />
                           {new Date(file.modified).toLocaleDateString()}
                         </span>
                       ) : '--'}
@@ -563,7 +563,7 @@ export default function FileBrowser() {
               <DialogTitle className="text-white font-bold flex items-center gap-2">
                 <FolderPlus className="w-5 h-5 text-indigo-400" /> Create New Folder
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">Create inside {currentPath || displayRoot}.</DialogDescription>
+              <DialogDescription className="text-xs text-slate-400">Create inside {currentPath || displayRoot}.</DialogDescription>
             </DialogHeader>
             <div className="py-4">
               <Input placeholder="Folder name" value={newDirName} onChange={(e) => setNewDirName(e.target.value)} required className="bg-[#111625]/60 border-[#222533] text-xs" />
@@ -604,7 +604,7 @@ export default function FileBrowser() {
               <DialogTitle className="text-white font-bold flex items-center gap-2">
                 <FolderInput className="w-5 h-5 text-indigo-400" /> Move {moveSources.length} item(s)
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-400">
                 Choose a target root and optional subfolder (relative path).
               </DialogDescription>
             </DialogHeader>

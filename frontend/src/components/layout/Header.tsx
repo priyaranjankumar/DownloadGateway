@@ -73,7 +73,7 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
           <h2 className="text-base font-bold leading-none" style={{ color: 'oklch(0.96 0.010 255)' }}>
             {page.title}
           </h2>
-          <p className="text-[11px] mt-0.5 font-medium" style={{ color: 'oklch(0.45 0.04 255)' }}>
+          <p className="text-xs mt-0.5 font-medium" style={{ color: 'oklch(0.45 0.04 255)' }}>
             {page.subtitle}
           </p>
         </div>
@@ -88,7 +88,7 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
           className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white bg-white/[0.04] border border-white/[0.08] cursor-pointer transition-colors"
         >
           <Search className="w-3.5 h-3.5" />
-          <kbd className="text-[10px] font-mono opacity-70">⌘K</kbd>
+          <kbd className="text-xs font-mono opacity-70">⌘K</kbd>
         </button>
 
         <button
@@ -139,7 +139,7 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
             onClick={() => refreshIP.mutate()}
             aria-label="Refresh public IP"
             title="Refresh public IP"
-            className="text-slate-500 hover:text-white cursor-pointer"
+            className="text-slate-400 hover:text-white cursor-pointer"
           >
             <RefreshCw className={`w-3 h-3 ${refreshIP.isPending ? 'animate-spin' : ''}`} />
           </button>
@@ -151,7 +151,7 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
             type="button"
             onClick={() => navigate(ROUTES.VPN)}
             title="Kill Switch is active"
-            className="hidden md:flex items-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-bold bg-amber-500/10 border border-amber-500/30 text-amber-300 cursor-pointer"
+            className="hidden md:flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-amber-500/10 border border-amber-500/30 text-amber-300 cursor-pointer"
           >
             <ShieldCheck className="w-3 h-3" />
             KS
@@ -228,7 +228,7 @@ export default function Header({ onMenuToggle, onOpenPalette }: HeaderProps) {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white truncate">{user?.username ?? 'Administrator'}</p>
-                  <p className="text-[10px]" style={{ color: 'oklch(0.48 0.04 255)' }}>System Admin</p>
+                  <p className="text-xs" style={{ color: 'oklch(0.48 0.04 255)' }}>System Admin</p>
                 </div>
               </div>
             </DropdownMenuLabel>

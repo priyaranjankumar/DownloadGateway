@@ -169,7 +169,7 @@ export function SettingsAutomationPanel() {
           <Route className="w-4 h-4 text-indigo-400" />
           Auto-Routing Rules
         </div>
-        <p className="text-[11px] text-slate-500">
+        <p className="text-xs text-slate-400">
           Automatically move completed downloads into matching directories (e.g., extension <code>mkv,mp4</code> → <code>/Movies</code>).
         </p>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs">
@@ -193,7 +193,7 @@ export function SettingsAutomationPanel() {
               <div key={r.id} className="flex items-center justify-between py-2 gap-2">
                 <div className="min-w-0">
                   <span className="font-semibold text-slate-200">{r.name}</span>
-                  <span className="text-slate-500 ml-2 font-mono">{r.match_type}: {r.pattern} → {r.destination}</span>
+                  <span className="text-slate-400 ml-2 font-mono">{r.match_type}: {r.pattern} → {r.destination}</span>
                 </div>
                 <button type="button" onClick={() => deleteRule.mutate(r.id)} aria-label={`Delete rule ${r.name}`} className="text-rose-400 hover:text-rose-300 cursor-pointer p-1">
                   <Trash2 className="w-3.5 h-3.5" />
@@ -226,7 +226,7 @@ export function SettingsAutomationPanel() {
               <div key={f.id} className="flex items-center justify-between py-2 gap-2">
                 <div className="min-w-0">
                   <span className="font-semibold text-slate-200">{f.name}</span>
-                  <span className="text-slate-500 ml-2 font-mono truncate">{f.url}</span>
+                  <span className="text-slate-400 ml-2 font-mono truncate">{f.url}</span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button type="button" onClick={() => pollFeed.mutate(f.id)} aria-label={`Poll ${f.name}`} className="text-indigo-400 hover:text-white cursor-pointer p-1">
@@ -254,13 +254,13 @@ export function SettingsAutomationPanel() {
               <div key={t.id} className="flex items-center justify-between py-2 gap-2">
                 <div>
                   <span className="font-semibold text-slate-200">{t.label}</span>
-                  <span className="text-[10px] text-slate-500 ml-2">
+                  <span className="text-xs text-slate-400 ml-2">
                     {t.revoked_at ? 'Revoked' : `Expires ${t.expires_at ? new Date(t.expires_at).toLocaleDateString() : '—'}`}
                     {t.last_used_at ? ` · Last used ${new Date(t.last_used_at).toLocaleDateString()}` : ''}
                   </span>
                 </div>
                 {!t.revoked_at && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => revokeToken.mutate(t.id)} className="h-7 text-[11px] border-rose-500/30 text-rose-400 cursor-pointer">
+                  <Button type="button" variant="outline" size="sm" onClick={() => revokeToken.mutate(t.id)} className="h-7 text-xs border-rose-500/30 text-rose-400 cursor-pointer">
                     Revoke
                   </Button>
                 )}
@@ -276,7 +276,7 @@ export function SettingsAutomationPanel() {
           <FileJson className="w-4 h-4 text-indigo-400" />
           Backup, Restore & Diagnostics
         </div>
-        <p className="text-[11px] text-slate-500">
+        <p className="text-xs text-slate-400">
           Exports omit secrets (API tokens, RPC secret, webhook token, WireGuard keys).
         </p>
         <div className="flex flex-wrap gap-2">

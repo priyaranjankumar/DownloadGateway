@@ -146,13 +146,13 @@ export default function ServerList() {
             VPN Servers
           </CardTitle>
           <div className="flex flex-wrap items-center gap-1.5">
-            <Button type="button" variant="outline" size="sm" disabled={probing} onClick={() => handleProbeLatency(false)} className="h-7 text-[11px] border-[#222533] text-slate-300 rounded-lg cursor-pointer gap-1">
+            <Button type="button" variant="outline" size="sm" disabled={probing} onClick={() => handleProbeLatency(false)} className="h-7 text-xs border-[#222533] text-slate-300 rounded-lg cursor-pointer gap-1">
               <Activity className="w-3 h-3" /> Ping
             </Button>
-            <Button type="button" variant="outline" size="sm" disabled={probing || !servers?.length} onClick={() => handleProbeLatency(true)} className="h-7 text-[11px] border-emerald-500/30 text-emerald-300 rounded-lg cursor-pointer gap-1">
+            <Button type="button" variant="outline" size="sm" disabled={probing || !servers?.length} onClick={() => handleProbeLatency(true)} className="h-7 text-xs border-emerald-500/30 text-emerald-300 rounded-lg cursor-pointer gap-1">
               <Zap className="w-3 h-3" /> Fastest
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => dnsCheckMutation.mutate()} className="h-7 text-[11px] border-[#222533] text-slate-300 rounded-lg cursor-pointer gap-1">
+            <Button type="button" variant="outline" size="sm" onClick={() => dnsCheckMutation.mutate()} className="h-7 text-xs border-[#222533] text-slate-300 rounded-lg cursor-pointer gap-1">
               <ShieldCheck className="w-3 h-3" /> DNS Check
             </Button>
             <button
@@ -165,7 +165,7 @@ export default function ServerList() {
             <input ref={fileInputRef} type="file" accept=".conf" multiple onChange={handleUpload} className="hidden" />
           </div>
         </div>
-        <CardDescription className="text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+        <CardDescription className="text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
           <span>WireGuard .conf files · Up to 32 profiles, 10 KiB each</span>
           <button
             type="button"
@@ -182,14 +182,14 @@ export default function ServerList() {
               keypairMutation.mutate()
             }}
             disabled={keypairMutation.isPending}
-            className="inline-flex items-center gap-1 text-[11px] text-indigo-300 hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs text-indigo-300 hover:text-white cursor-pointer"
           >
             <KeyRound className="w-3 h-3" />
             {keypairStatus?.has_saved_key ? 'Default key saved (rotate)' : 'Generate default keypair'}
           </button>
         </CardDescription>
         {generatedPubKey && (
-          <div className="flex items-center gap-2 bg-[#0c101d] border border-indigo-500/30 rounded-xl px-3 py-2 text-[11px]">
+          <div className="flex items-center gap-2 bg-[#0c101d] border border-indigo-500/30 rounded-xl px-3 py-2 text-xs">
             <span className="text-slate-400 shrink-0">Public key:</span>
             <code className="font-mono text-indigo-300 truncate flex-1">{generatedPubKey}</code>
             <button
@@ -212,7 +212,7 @@ export default function ServerList() {
             <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : !servers || servers.length === 0 ? (
-          <div className="text-center py-12 text-slate-500 px-6">
+          <div className="text-center py-12 text-slate-400 px-6">
             <Globe className="w-10 h-10 mx-auto mb-3 opacity-30" />
             <p className="text-sm font-medium text-slate-400">No servers configured</p>
             <p className="text-xs mt-1">Upload WireGuard .conf files using the button above.</p>
@@ -238,23 +238,23 @@ export default function ServerList() {
                       <span className="text-xl">{getFlagEmoji(server.country_code)}</span>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-white truncate">{server.name}</p>
-                        <p className="text-[10px] font-mono text-slate-500 truncate">{server.hostname}</p>
+                        <p className="text-xs font-mono text-slate-400 truncate">{server.hostname}</p>
                       </div>
                     </button>
                     <div className="flex items-center gap-2 shrink-0">
                       {server.id in latencies && (
-                        <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${typeof ms === 'number' ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-500 bg-white/5'}`}>
+                        <span className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded ${typeof ms === 'number' ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400 bg-white/5'}`}>
                           {typeof ms === 'number' ? `${ms}ms` : 'n/a'}
                         </span>
                       )}
                       {isActive && (
-                        <span className="text-[10px] font-bold uppercase text-emerald-400">Active</span>
+                        <span className="text-xs font-bold uppercase text-emerald-400">Active</span>
                       )}
                       <button
                         type="button"
                         onClick={() => handleDelete(server.id, server.name)}
                         aria-label={`Delete ${server.name}`}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

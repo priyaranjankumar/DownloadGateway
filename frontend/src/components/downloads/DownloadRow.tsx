@@ -127,29 +127,29 @@ export default function DownloadRow({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
-        return <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 py-0.5 rounded-lg text-[10px] font-bold uppercase select-none">Active</Badge>
+        return <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 py-0.5 rounded-lg text-xs font-bold uppercase select-none">Active</Badge>
       case 'paused':
-        return <Badge className="bg-amber-500/10 text-amber-400 border border-amber-500/20 py-0.5 rounded-lg text-[10px] font-bold uppercase select-none">Paused</Badge>
+        return <Badge className="bg-amber-500/10 text-amber-400 border border-amber-500/20 py-0.5 rounded-lg text-xs font-bold uppercase select-none">Paused</Badge>
       case 'waiting':
         return (
-          <Badge className="bg-blue-500/10 text-blue-400 border border-blue-500/20 py-0.5 rounded-lg text-[10px] font-bold uppercase select-none">
+          <Badge className="bg-blue-500/10 text-blue-400 border border-blue-500/20 py-0.5 rounded-lg text-xs font-bold uppercase select-none">
             {queuePosition !== undefined ? `Queued #${queuePosition}` : 'Queued'}
           </Badge>
         )
       case 'complete':
         return (
-          <Badge className="bg-[#4f46e5]/10 text-indigo-400 border border-[#4f46e5]/20 py-0.5 rounded-lg text-[10px] font-bold uppercase select-none flex items-center gap-1">
+          <Badge className="bg-[#4f46e5]/10 text-indigo-400 border border-[#4f46e5]/20 py-0.5 rounded-lg text-xs font-bold uppercase select-none flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400" /> Done
           </Badge>
         )
       case 'error':
         return (
-          <Badge className="bg-rose-500/10 text-rose-400 border border-rose-500/20 py-0.5 rounded-lg text-[10px] font-bold uppercase select-none flex items-center gap-1">
+          <Badge className="bg-rose-500/10 text-rose-400 border border-rose-500/20 py-0.5 rounded-lg text-xs font-bold uppercase select-none flex items-center gap-1">
             <AlertCircle className="w-3.5 h-3.5 text-rose-400" /> Failed
           </Badge>
         )
       default:
-        return <Badge className="bg-slate-500/10 text-slate-400 border border-slate-500/20 py-0.5 rounded-lg text-[10px] font-bold uppercase select-none">{status}</Badge>
+        return <Badge className="bg-slate-500/10 text-slate-400 border border-slate-500/20 py-0.5 rounded-lg text-xs font-bold uppercase select-none">{status}</Badge>
     }
   }
 
@@ -173,7 +173,7 @@ export default function DownloadRow({
             >
               {download.name || 'Unnamed download'}
             </button>
-            <span className="text-[10px] text-slate-500 font-mono block mt-0.5 truncate max-w-[220px]">
+            <span className="text-xs text-slate-400 font-mono block mt-0.5 truncate max-w-[220px]">
               GID: {download.gid}
             </span>
           </div>
@@ -188,9 +188,9 @@ export default function DownloadRow({
       {/* Progress & Speed */}
       <td className="px-6 py-4 min-w-[180px]">
         <div className="space-y-1">
-          <div className="flex justify-between items-center text-[10px] text-slate-400">
+          <div className="flex justify-between items-center text-xs text-slate-400">
             <span className="font-mono font-bold">{progress.toFixed(1)}%</span>
-            <span className="font-mono font-bold text-slate-500">
+            <span className="font-mono font-bold text-slate-400">
               {formatBytes(download.completed_length)}
             </span>
           </div>
@@ -262,7 +262,7 @@ export default function DownloadRow({
                 onClick={handleMoveUp}
                 disabled={moveUpTarget === undefined || moveUpTarget < 0 || moveMutation.isPending}
                 title="Move up in queue"
-                className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-500 hover:text-white disabled:opacity-20 cursor-pointer"
+                className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-400 hover:text-white disabled:opacity-20 cursor-pointer"
               >
                 <ArrowUp className="w-4 h-4" />
               </Button>
@@ -272,7 +272,7 @@ export default function DownloadRow({
                 onClick={handleMoveDown}
                 disabled={moveDownTarget === undefined || moveDownTarget < 0 || moveMutation.isPending}
                 title="Move down in queue"
-                className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-500 hover:text-white disabled:opacity-20 cursor-pointer"
+                className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-400 hover:text-white disabled:opacity-20 cursor-pointer"
               >
                 <ArrowDown className="w-4 h-4" />
               </Button>

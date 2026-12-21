@@ -155,7 +155,7 @@ export function CommandPalette({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass border-[#222533] sm:max-w-lg p-0 overflow-hidden text-slate-200">
         <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[#222533]/60">
-          <Search className="w-4 h-4 text-slate-500 shrink-0" />
+          <Search className="w-4 h-4 text-slate-400 shrink-0" />
           <Input
             autoFocus
             placeholder="Jump to page, switch VPN, or paste a URL / magnet..."
@@ -169,15 +169,15 @@ export function CommandPalette({
                 onOpenChange(false)
               }
             }}
-            className="border-0 bg-transparent focus-visible:ring-0 p-0 text-sm text-white placeholder:text-slate-500"
+            className="border-0 bg-transparent focus-visible:ring-0 p-0 text-sm text-white placeholder:text-slate-400"
           />
-          <kbd className="text-[10px] font-mono text-slate-500 border border-[#222533] rounded px-1.5 py-0.5">
+          <kbd className="text-xs font-mono text-slate-400 border border-[#222533] rounded px-1.5 py-0.5">
             ESC
           </kbd>
         </div>
         <div className="max-h-72 overflow-y-auto p-2 space-y-0.5">
           {filtered.length === 0 ? (
-            <p className="text-xs text-slate-500 text-center py-8">No matching commands</p>
+            <p className="text-xs text-slate-400 text-center py-8">No matching commands</p>
           ) : (
             filtered.map((item) => {
               const Icon = item.icon
@@ -195,7 +195,7 @@ export function CommandPalette({
                     <Icon className="w-4 h-4 text-indigo-400 shrink-0" />
                     <span className="truncate font-medium">{item.label}</span>
                   </span>
-                  <span className="text-[10px] text-slate-500 shrink-0">{item.group}</span>
+                  <span className="text-xs text-slate-400 shrink-0">{item.group}</span>
                 </button>
               )
             })
@@ -238,7 +238,7 @@ export function ShortcutsDialog({
           {shortcuts.map(([keys, desc]) => (
             <div key={keys} className="flex items-center justify-between py-2">
               <span className="text-slate-400">{desc}</span>
-              <kbd className="font-mono text-[11px] text-slate-200 bg-[#111625] border border-[#222533] rounded-md px-2 py-0.5">
+              <kbd className="font-mono text-xs text-slate-200 bg-[#111625] border border-[#222533] rounded-md px-2 py-0.5">
                 {keys}
               </kbd>
             </div>

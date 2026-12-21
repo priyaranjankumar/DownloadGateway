@@ -66,7 +66,7 @@ export default function VPNToggle() {
           <h3 className="text-lg font-black text-white leading-tight">
             {vpn?.connected ? 'VPN is Active' : 'VPN is Inactive'}
           </h3>
-          <p className="text-xs text-slate-500 font-medium">
+          <p className="text-xs text-slate-400 font-medium">
             {vpn?.connected
               ? `Connected via WireGuard protocol to ${vpn.server_name || vpn.server_id}`
               : 'Your connection is unsecured. Torrents are blocked if Kill Switch is active.'}
@@ -75,7 +75,7 @@ export default function VPNToggle() {
 
         {/* Quick info panel */}
         {vpn?.connected && (
-          <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider flex gap-4">
+          <div className="text-xs uppercase font-bold text-slate-400 tracking-wider flex gap-4">
             <div>
               <span>Sent:</span> <span className="text-slate-300 font-mono font-semibold ml-1">{vpn.transfer_tx || '0 B'}</span>
             </div>

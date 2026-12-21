@@ -97,7 +97,7 @@ export default function SpeedChart() {
               key={r}
               type="button"
               onClick={() => setRange(r)}
-              className={`px-2 py-1 text-[10px] font-bold rounded-md cursor-pointer transition-colors ${
+              className={`px-2 py-1 text-xs font-bold rounded-md cursor-pointer transition-colors ${
                 range === r ? 'bg-primary text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -158,7 +158,7 @@ export default function SpeedChart() {
             {markers.slice(-4).map((m, i) => (
               <span
                 key={`${m.ts}-${i}`}
-                className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-400"
+                className="text-xs font-mono px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-400"
               >
                 {m.kind === 'vpn_switch' ? '🛡' : '✓'} {m.label}
               </span>

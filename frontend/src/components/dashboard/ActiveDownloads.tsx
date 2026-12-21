@@ -82,7 +82,7 @@ export default function ActiveDownloads() {
                     </span>
                     {d.status === 'active' && (
                       <span
-                        className="text-[10px] font-bold font-mono shrink-0"
+                        className="text-xs font-bold font-mono shrink-0"
                         style={{ color: 'oklch(0.70 0.17 155)' }}
                       >
                         ↓ {formatSpeed(d.download_speed)}
@@ -90,7 +90,7 @@ export default function ActiveDownloads() {
                     )}
                     {d.status === 'waiting' && (
                       <span
-                        className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md"
+                        className="text-xs font-bold uppercase px-2 py-0.5 rounded-md"
                         style={{
                           color: 'oklch(0.75 0.16 80)',
                           background: 'oklch(0.75 0.16 80 / 0.12)',
@@ -118,7 +118,7 @@ export default function ActiveDownloads() {
                         }}
                       />
                     </div>
-                    <div className="flex justify-between text-[10px] font-bold font-mono">
+                    <div className="flex justify-between text-xs font-bold font-mono">
                       <span style={{ color: 'oklch(0.42 0.04 255)' }}>
                         {pct.toFixed(1)}%
                       </span>

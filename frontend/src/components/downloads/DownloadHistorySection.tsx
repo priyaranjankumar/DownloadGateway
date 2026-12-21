@@ -100,19 +100,19 @@ export function DownloadHistorySection() {
           <div className="grid grid-cols-3 lg:grid-cols-1 gap-3">
             <Card>
               <CardContent className="p-4">
-                <p className="text-[10px] font-bold uppercase text-slate-500">Total Downloaded</p>
+                <p className="text-xs font-bold uppercase text-slate-400">Total Downloaded</p>
                 <p className="text-lg font-mono font-bold text-white mt-1">{formatBytes(analytics.total_bytes)}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-4">
-                <p className="text-[10px] font-bold uppercase text-slate-500">Completed</p>
+                <p className="text-xs font-bold uppercase text-slate-400">Completed</p>
                 <p className="text-lg font-mono font-bold text-emerald-400 mt-1">{analytics.completed_count}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-4">
-                <p className="text-[10px] font-bold uppercase text-slate-500">Failed</p>
+                <p className="text-xs font-bold uppercase text-slate-400">Failed</p>
                 <p className="text-lg font-mono font-bold text-rose-400 mt-1">{analytics.failed_count}</p>
               </CardContent>
             </Card>
@@ -126,7 +126,7 @@ export function DownloadHistorySection() {
             </CardHeader>
             <CardContent className="h-48">
               {analytics.daily.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-xs text-slate-500">
+                <div className="h-full flex items-center justify-center text-xs text-slate-400">
                   No completed downloads yet
                 </div>
               ) : (
@@ -149,7 +149,7 @@ export function DownloadHistorySection() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 flex-1">
           <div className="relative max-w-xs w-full">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               placeholder="Search history..."
               value={search}
@@ -194,14 +194,14 @@ export function DownloadHistorySection() {
       {/* History list */}
       <Card className="glass border-[#222533] overflow-hidden">
         {isLoading ? (
-          <div className="py-12 text-center text-xs text-slate-500">Loading history…</div>
+          <div className="py-12 text-center text-xs text-slate-400">Loading history…</div>
         ) : history.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-500">No history entries match.</div>
+          <div className="py-12 text-center text-xs text-slate-400">No history entries match.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-300">
               <thead>
-                <tr className="border-b border-[#222533] bg-[#0c101d]/60 text-[10px] uppercase text-slate-400 font-bold">
+                <tr className="border-b border-[#222533] bg-[#0c101d]/60 text-xs uppercase text-slate-400 font-bold">
                   <th className="px-4 py-3">Name</th>
                   <th className="px-4 py-3">Size</th>
                   <th className="px-4 py-3">Status</th>
@@ -217,11 +217,11 @@ export function DownloadHistorySection() {
                         {item.name || item.gid}
                       </p>
                       {item.uri && (
-                        <p className="text-[10px] font-mono text-slate-500 truncate">{item.uri}</p>
+                        <p className="text-xs font-mono text-slate-400 truncate">{item.uri}</p>
                       )}
                     </td>
                     <td className="px-4 py-3 font-mono">{formatBytes(item.size)}</td>
-                    <td className="px-4 py-3 uppercase text-[10px] font-bold">
+                    <td className="px-4 py-3 uppercase text-xs font-bold">
                       <span className={item.status === 'complete' ? 'text-emerald-400' : item.status === 'error' ? 'text-rose-400' : 'text-slate-400'}>
                         {item.status}
                       </span>

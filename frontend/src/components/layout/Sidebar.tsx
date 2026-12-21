@@ -100,7 +100,7 @@ export default function Sidebar({ className, onClose, collapsible = false }: Sid
           {!collapsed && (
             <div className="leading-none min-w-0">
               <p className="text-sm font-extrabold text-white tracking-tight truncate">Download</p>
-              <p className="text-[10px] font-semibold text-white/40 uppercase tracking-widest mt-0.5">
+              <p className="text-xs font-semibold text-white/40 uppercase tracking-widest mt-0.5">
                 Gateway
               </p>
             </div>
@@ -111,7 +111,7 @@ export default function Sidebar({ className, onClose, collapsible = false }: Sid
             type="button"
             onClick={toggleCollapsed}
             aria-label="Collapse sidebar"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-white/[0.06] cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
@@ -121,7 +121,7 @@ export default function Sidebar({ className, onClose, collapsible = false }: Sid
       {/* Navigation */}
       <nav className="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto">
         {!collapsed && (
-          <p className="px-3 mb-3 text-[10px] font-bold uppercase tracking-widest text-white/25 select-none">
+          <p className="px-3 mb-3 text-xs font-bold uppercase tracking-widest text-white/25 select-none">
             Navigation
           </p>
         )}
@@ -146,7 +146,7 @@ export default function Sidebar({ className, onClose, collapsible = false }: Sid
                 />
                 {!collapsed && <span className="flex-1 truncate">{name}</span>}
                 {!collapsed && to === ROUTES.DOWNLOADS && activeTotal > 0 && (
-                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-primary/20 text-indigo-300 border border-primary/30">
+                  <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-md bg-primary/20 text-indigo-300 border border-primary/30">
                     {activeTotal}
                   </span>
                 )}
@@ -160,7 +160,7 @@ export default function Sidebar({ className, onClose, collapsible = false }: Sid
             type="button"
             onClick={toggleCollapsed}
             aria-label="Expand sidebar"
-            className="w-full flex justify-center py-2.5 mt-2 rounded-lg text-slate-500 hover:text-white hover:bg-white/[0.06] cursor-pointer"
+            className="w-full flex justify-center py-2.5 mt-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
           >
             <PanelLeftOpen className="w-4 h-4" />
           </button>
@@ -174,7 +174,7 @@ export default function Sidebar({ className, onClose, collapsible = false }: Sid
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Zap className="w-3.5 h-3.5 text-amber-400/70" />
-                <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Live Speed</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-white/30">Live Speed</span>
               </div>
             </div>
             {spark.length > 1 && (
@@ -190,13 +190,13 @@ export default function Sidebar({ className, onClose, collapsible = false }: Sid
               </svg>
             )}
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-white/40 font-medium">↓ Download</span>
+              <span className="text-xs text-white/40 font-medium">↓ Download</span>
               <span className="text-xs font-bold font-mono tabular-nums" style={{ color: 'oklch(0.70 0.17 155)' }}>
                 {formatSpeed(stats?.download_speed ?? 0)}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-white/40 font-medium">↑ Upload</span>
+              <span className="text-xs text-white/40 font-medium">↑ Upload</span>
               <span className="text-xs font-bold font-mono tabular-nums" style={{ color: 'oklch(0.68 0.20 270)' }}>
                 {formatSpeed(stats?.upload_speed ?? 0)}
               </span>
@@ -230,7 +230,7 @@ export default function Sidebar({ className, onClose, collapsible = false }: Sid
                   {vpn?.connected ? 'VPN Connected' : 'VPN Inactive'}
                 </p>
                 <p
-                  className="text-[10px] truncate mt-0.5"
+                  className="text-xs truncate mt-0.5"
                   style={{
                     color: vpn?.connected ? 'oklch(0.68 0.17 155)' : 'oklch(0.58 0.22 22)',
                   }}

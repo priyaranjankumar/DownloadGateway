@@ -106,7 +106,7 @@ export default function DownloadsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-white tracking-wide">Downloads Manager</h1>
-          <p className="text-xs text-slate-500">Monitor, pause, inspect, and review download history.</p>
+          <p className="text-xs text-slate-400">Monitor, pause, inspect, and review download history.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center bg-[#111625]/60 border border-[#222533] rounded-xl p-1 gap-1">
@@ -145,7 +145,7 @@ export default function DownloadsPage() {
           >
             <span className="font-mono font-semibold whitespace-nowrap">
               Active: {activeCount} / {maxConcurrent ?? '—'}
-              <span className="mx-1.5 text-slate-600">·</span>
+              <span className="mx-1.5 text-slate-400">·</span>
               Queued: {waitingCount}
             </span>
             <div className="flex items-center gap-1 border-l border-[#222533] pl-2">
@@ -189,7 +189,7 @@ export default function DownloadsPage() {
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-20 bg-[#0c101d]/20 border border-[#222533]/40 rounded-2xl">
               <div className="w-10 h-10 border-4 border-[#4f46e5] border-t-transparent rounded-full animate-spin" />
-              <p className="mt-4 text-slate-500 text-xs font-semibold">Syncing queue with aria2...</p>
+              <p className="mt-4 text-slate-400 text-xs font-semibold">Syncing queue with aria2...</p>
             </div>
           ) : (
             <DownloadTable
@@ -233,7 +233,7 @@ export default function DownloadsPage() {
                     <div key={item.id} className="flex items-center justify-between p-4 border-b border-[#222533]/40 last:border-b-0 hover:bg-[#111625]/40 transition-colors">
                       <div className="flex-1 min-w-0 pr-4">
                         <div className="flex items-center gap-3 mb-1">
-                          <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusColors[item.status as keyof typeof statusColors] || statusColors.pending}`}>
+                          <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${statusColors[item.status as keyof typeof statusColors] || statusColors.pending}`}>
                             <Icon className="w-3 h-3" />
                             {item.status}
                           </span>
@@ -245,14 +245,14 @@ export default function DownloadsPage() {
                           {item.torrent_b64 ? 'Torrent Upload' : parsedUris.join(', ') || 'No URIs'}
                         </div>
                         {item.error_message && (
-                          <div className="text-[11px] text-red-400 mt-1 truncate">{item.error_message}</div>
+                          <div className="text-xs text-red-400 mt-1 truncate">{item.error_message}</div>
                         )}
                       </div>
                       {isPending && (
                         <button
                           onClick={() => handleCancelSchedule(item.id)}
                           disabled={cancelScheduleMutation.isPending}
-                          className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                          className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
                           title="Cancel schedule"
                           aria-label="Cancel schedule"
                         >

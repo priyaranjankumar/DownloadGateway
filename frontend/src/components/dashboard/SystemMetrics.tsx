@@ -37,13 +37,13 @@ function MetricCard({ m }: { m: MetricConfig }) {
             </div>
             <div>
               <p
-                className="text-[10px] font-bold uppercase tracking-widest mb-0.5"
+                className="text-xs font-bold uppercase tracking-widest mb-0.5"
                 style={{ color: 'oklch(0.48 0.04 255)' }}
               >
                 {m.name}
               </p>
               {m.sub && (
-                <p className="text-[11px] font-medium" style={{ color: 'oklch(0.55 0.04 255)' }}>
+                <p className="text-xs font-medium" style={{ color: 'oklch(0.55 0.04 255)' }}>
                   {m.sub}
                 </p>
               )}
@@ -77,13 +77,13 @@ function MetricCard({ m }: { m: MetricConfig }) {
           />
           <div className="flex justify-between items-center">
             <div
-              className="text-[10px] font-bold uppercase tracking-wider"
+              className="text-xs font-bold uppercase tracking-wider"
               style={{ color: 'oklch(0.38 0.04 255)' }}
             >
               {isCritical ? '⚠ Critical' : isWarning ? '△ High' : 'Normal'}
             </div>
             <div
-              className="text-[10px] font-mono font-bold"
+              className="text-xs font-mono font-bold"
               style={{ color: 'oklch(0.55 0.04 255)' }}
             >
               {pct.toFixed(0)}%
@@ -146,7 +146,7 @@ export default function SystemMetrics() {
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <HardDrive className="w-3.5 h-3.5 text-emerald-400" />
-              <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'oklch(0.48 0.04 255)' }}>
+              <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'oklch(0.48 0.04 255)' }}>
                 Configured Mounts
               </p>
             </div>
@@ -155,7 +155,7 @@ export default function SystemMetrics() {
                 const pct = Math.min(d.percent, 100)
                 return (
                   <div key={d.path} className="space-y-1.5 bg-[#111625]/40 border border-[#222533]/40 rounded-xl p-3">
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-mono font-semibold text-slate-200 truncate" title={d.path}>
                         {d.path}
                       </span>
@@ -164,7 +164,7 @@ export default function SystemMetrics() {
                       </span>
                     </div>
                     <Progress value={pct} className="h-1.5 progress-green" />
-                    <p className="text-[10px] font-mono text-slate-500">
+                    <p className="text-xs font-mono text-slate-400">
                       {formatBytes(d.used, 1)} / {formatBytes(d.total, 0)}
                     </p>
                   </div>
@@ -192,7 +192,7 @@ export default function SystemMetrics() {
                 <Clock className="w-3.5 h-3.5" style={{ color: 'oklch(0.68 0.16 300)' }} />
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'oklch(0.45 0.04 255)' }}>
+                <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'oklch(0.45 0.04 255)' }}>
                   Uptime
                 </p>
                 <p className="text-sm font-bold font-mono mt-0.5" style={{ color: 'oklch(0.88 0.012 255)' }}>
@@ -213,7 +213,7 @@ export default function SystemMetrics() {
                 <Thermometer className="w-3.5 h-3.5" style={{ color: 'oklch(0.65 0.20 22)' }} />
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'oklch(0.45 0.04 255)' }}>
+                <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'oklch(0.45 0.04 255)' }}>
                   CPU Temp
                 </p>
                 <p className="text-sm font-bold font-mono mt-0.5" style={{ color: 'oklch(0.88 0.012 255)' }}>
@@ -234,7 +234,7 @@ export default function SystemMetrics() {
                 <Network className="w-3.5 h-3.5" style={{ color: 'oklch(0.75 0.16 80)' }} />
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'oklch(0.45 0.04 255)' }}>
+                <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'oklch(0.45 0.04 255)' }}>
                   Load Avg
                 </p>
                 <p className="text-xs font-bold font-mono mt-0.5" style={{ color: 'oklch(0.88 0.012 255)' }}>
