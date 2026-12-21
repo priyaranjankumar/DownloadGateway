@@ -61,22 +61,26 @@ class IPCheckerService:
         return self._session
 
     async def _fetch_ip(self) -> IPInfo | None:
-        """Single HTTP call to ip-api.com (returns IP + geo in one response)."""
+        """Single HTTPS call to ipwho.is (returns IP + geo without leaking over HTTP)."""
         try:
             session = await self._get_session()
             async with session.get(
-                "http://ip-api.com/json/",
+                "https://ipwho.is/",
                 timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:
                 if resp.status != 200:
                     return None
                 geo = await resp.json(content_type=None)
+                if not geo.get("success", False) or not geo.get("ip"):
+                    return None
+                conn = geo.get("connection") or {}
+                asn_val = conn.get("asn")
                 return IPInfo(
-                    ip=geo.get("query", ""),
+                    ip=geo["ip"],
                     country=geo.get("country"),
                     city=geo.get("city"),
-                    asn=geo.get("as"),
-                    provider=geo.get("isp"),
+                    asn=f"AS{asn_val}" if asn_val else None,
+                    provider=conn.get("isp") or conn.get("org"),
                 )
         except Exception:
             log.debug("ip_fetch_error", exc_info=True)

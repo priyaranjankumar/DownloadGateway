@@ -3,13 +3,13 @@ import api from '@/lib/api'
 import { QUERY_KEYS } from '@/lib/constants'
 import { FileEntry, RenameRequest, MoveFileRequest, CreateDirRequest, DirGroup } from '@/types/files'
 
-export function useFiles(path: string = '') {
+export function useFiles(path: string = '', root?: string) {
   return useQuery<FileEntry[]>({
-    queryKey: [...QUERY_KEYS.FILES, path],
+    queryKey: [...QUERY_KEYS.FILES, root ?? '', path],
     queryFn: async () => {
-      const { data } = await api.get<FileEntry[]>('/files', {
-        params: { path },
-      })
+      const params: Record<string, string> = { path }
+      if (root) params.root = root
+      const { data } = await api.get<FileEntry[]>('/files', { params })
       return data
     },
   })
@@ -31,11 +31,13 @@ export function useRenameFile() {
 
 export function useDeleteFile() {
   const queryClient = useQueryClient()
-  return useMutation<any, Error, string>({
-    mutationFn: async (path) => {
-      const { data } = await api.delete('/files', {
-        params: { path },
-      })
+  return useMutation<any, Error, string | { path: string; root?: string }>({
+    mutationFn: async (target) => {
+      const params =
+        typeof target === 'string'
+          ? { path: target }
+          : { path: target.path, ...(target.root ? { root: target.root } : {}) }
+      const { data } = await api.delete('/files', { params })
       return data
     },
     onSuccess: () => {

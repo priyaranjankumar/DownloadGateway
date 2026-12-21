@@ -5,6 +5,15 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 
+class DiskInfo(BaseModel):
+    """Disk usage snapshot for a single configured directory/mount."""
+
+    path: str
+    used: int
+    total: int
+    percent: float
+
+
 class SystemStats(BaseModel):
     """Snapshot of system resource usage."""
 
@@ -16,6 +25,7 @@ class SystemStats(BaseModel):
     disk_used: int
     disk_total: int
     disk_percent: float
+    disks: list[DiskInfo] = []
     cpu_temp: float | None = None
     uptime: int
     load_avg: list[float]

@@ -6,9 +6,11 @@ import { Inbox } from 'lucide-react'
 
 interface DownloadTableProps {
   downloads: DownloadInfo[]
+  queueItems: DownloadInfo[]
+  hasFreeSlot?: boolean
 }
 
-export default function DownloadTable({ downloads }: DownloadTableProps) {
+export default function DownloadTable({ downloads, queueItems, hasFreeSlot }: DownloadTableProps) {
   if (downloads.length === 0) {
     return (
       <Card className="glass border-[#222533] py-12">
@@ -20,6 +22,12 @@ export default function DownloadTable({ downloads }: DownloadTableProps) {
       </Card>
     )
   }
+
+  // aria2's tellWaiting list mixes waiting and paused items in exact queue order.
+  // Compute rank among waiting items, and target indices in the full tellWaiting list
+  // so Move Up / Move Down jump directly across waiting items even on filtered tabs.
+  const waitingItems = queueItems.filter((item) => item.status === 'waiting')
+  const queueIndexByGid = new Map(queueItems.map((item, idx) => [item.gid, idx]))
 
   return (
     <Card className="glass border-[#222533] overflow-hidden">
@@ -37,14 +45,33 @@ export default function DownloadTable({ downloads }: DownloadTableProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#222533]/40 bg-transparent">
-            {downloads.map((d, index) => (
-              <DownloadRow
-                key={d.gid}
-                download={d}
-                index={index}
-                totalCount={downloads.length}
-              />
-            ))}
+            {downloads.map((d) => {
+              let queuePosition: number | undefined
+              let moveUpTarget: number | undefined
+              let moveDownTarget: number | undefined
+
+              if (d.status === 'waiting') {
+                const waitingRank = waitingItems.findIndex((item) => item.gid === d.gid)
+                if (waitingRank >= 0) {
+                  queuePosition = waitingRank + 1
+                  const prevItem = waitingRank > 0 ? waitingItems[waitingRank - 1] : undefined
+                  const nextItem = waitingRank < waitingItems.length - 1 ? waitingItems[waitingRank + 1] : undefined
+                  moveUpTarget = prevItem ? queueIndexByGid.get(prevItem.gid) : undefined
+                  moveDownTarget = nextItem ? queueIndexByGid.get(nextItem.gid) : undefined
+                }
+              }
+
+              return (
+                <DownloadRow
+                  key={d.gid}
+                  download={d}
+                  queuePosition={queuePosition}
+                  moveUpTarget={moveUpTarget}
+                  moveDownTarget={moveDownTarget}
+                  hasFreeSlot={hasFreeSlot}
+                />
+              )
+            })}
           </tbody>
         </table>
       </ScrollArea>

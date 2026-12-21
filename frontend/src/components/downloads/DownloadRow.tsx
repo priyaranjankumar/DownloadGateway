@@ -28,11 +28,19 @@ import { toast } from 'sonner'
 
 interface DownloadRowProps {
   download: DownloadInfo
-  index: number
-  totalCount: number
+  queuePosition?: number
+  moveUpTarget?: number
+  moveDownTarget?: number
+  hasFreeSlot?: boolean
 }
 
-export default function DownloadRow({ download, index, totalCount }: DownloadRowProps) {
+export default function DownloadRow({
+  download,
+  queuePosition,
+  moveUpTarget,
+  moveDownTarget,
+  hasFreeSlot,
+}: DownloadRowProps) {
   const pauseMutation = usePauseDownload()
   const resumeMutation = useResumeDownload()
   const removeMutation = useRemoveDownload()
@@ -58,7 +66,12 @@ export default function DownloadRow({ download, index, totalCount }: DownloadRow
   const handleResume = () => {
     toast.promise(resumeMutation.mutateAsync(download.gid), {
       loading: 'Resuming download...',
-      success: 'Download active',
+      success:
+        hasFreeSlot === true
+          ? 'Download active'
+          : hasFreeSlot === false
+            ? 'Resumed (queued until a slot is free)'
+            : 'Resumed (queued if slots are full)',
       error: 'Failed to resume download',
     })
   }
@@ -74,19 +87,19 @@ export default function DownloadRow({ download, index, totalCount }: DownloadRow
   }
 
   const handleMoveUp = () => {
-    if (index === 0) return
+    if (moveUpTarget === undefined || moveUpTarget < 0) return
     moveMutation.mutate({
       gid: download.gid,
-      position: index - 1,
+      position: moveUpTarget,
       how: 'POS_SET',
     })
   }
 
   const handleMoveDown = () => {
-    if (index === totalCount - 1) return
+    if (moveDownTarget === undefined || moveDownTarget < 0) return
     moveMutation.mutate({
       gid: download.gid,
-      position: index + 1,
+      position: moveDownTarget,
       how: 'POS_SET',
     })
   }
@@ -112,7 +125,11 @@ export default function DownloadRow({ download, index, totalCount }: DownloadRow
       case 'paused':
         return <Badge className="bg-amber-500/10 text-amber-400 border border-amber-500/20 py-0.5 rounded-lg text-[10px] font-bold uppercase select-none">Paused</Badge>
       case 'waiting':
-        return <Badge className="bg-blue-500/10 text-blue-400 border border-blue-500/20 py-0.5 rounded-lg text-[10px] font-bold uppercase select-none">Queued</Badge>
+        return (
+          <Badge className="bg-blue-500/10 text-blue-400 border border-blue-500/20 py-0.5 rounded-lg text-[10px] font-bold uppercase select-none">
+            {queuePosition !== undefined ? `Queued #${queuePosition}` : 'Queued'}
+          </Badge>
+        )
       case 'complete':
         return (
           <Badge className="bg-[#4f46e5]/10 text-indigo-400 border border-[#4f46e5]/20 py-0.5 rounded-lg text-[10px] font-bold uppercase select-none flex items-center gap-1">
@@ -195,6 +212,7 @@ export default function DownloadRow({ download, index, totalCount }: DownloadRow
               size="icon"
               onClick={handlePause}
               disabled={isTransitioning}
+              title={download.status === 'waiting' ? 'Hold in queue' : 'Pause download'}
               className="w-8 h-8 rounded-lg hover:bg-amber-500/10 text-amber-500 hover:text-amber-400 cursor-pointer"
             >
               <Pause className="w-4 h-4" />
@@ -205,6 +223,7 @@ export default function DownloadRow({ download, index, totalCount }: DownloadRow
               size="icon"
               onClick={handleResume}
               disabled={isTransitioning}
+              title={hasFreeSlot === false ? 'Queue download (will start when a slot opens)' : 'Resume download'}
               className="w-8 h-8 rounded-lg hover:bg-emerald-500/10 text-emerald-500 hover:text-emerald-400 cursor-pointer"
             >
               <Play className="w-4 h-4" />
@@ -217,6 +236,7 @@ export default function DownloadRow({ download, index, totalCount }: DownloadRow
             size="icon"
             onClick={handleDelete}
             disabled={isTransitioning}
+            title="Remove download"
             className="w-8 h-8 rounded-lg hover:bg-rose-500/10 text-rose-500 hover:text-rose-400 cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
@@ -229,7 +249,8 @@ export default function DownloadRow({ download, index, totalCount }: DownloadRow
                 variant="ghost"
                 size="icon"
                 onClick={handleMoveUp}
-                disabled={index === 0}
+                disabled={moveUpTarget === undefined || moveUpTarget < 0 || moveMutation.isPending}
+                title="Move up in queue"
                 className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-500 hover:text-white disabled:opacity-20 cursor-pointer"
               >
                 <ArrowUp className="w-4 h-4" />
@@ -238,7 +259,8 @@ export default function DownloadRow({ download, index, totalCount }: DownloadRow
                 variant="ghost"
                 size="icon"
                 onClick={handleMoveDown}
-                disabled={index === totalCount - 1}
+                disabled={moveDownTarget === undefined || moveDownTarget < 0 || moveMutation.isPending}
+                title="Move down in queue"
                 className="w-8 h-8 rounded-lg hover:bg-[#1a1f2e] text-slate-500 hover:text-white disabled:opacity-20 cursor-pointer"
               >
                 <ArrowDown className="w-4 h-4" />

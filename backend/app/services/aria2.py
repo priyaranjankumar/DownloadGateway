@@ -12,6 +12,14 @@ import aiohttp
 import structlog
 
 from app.config import settings
+from app.database import fetch_all
+from app.services.roots import (
+    MAX_CONCURRENT_DOWNLOADS,
+    MIN_CONCURRENT_DOWNLOADS,
+    allowed_download_roots,
+    parse_nonneg_int,
+    validate_download_dir,
+)
 
 log = structlog.get_logger(__name__)
 
@@ -39,6 +47,14 @@ class Aria2Client:
         """Close the HTTP session."""
         if self._session and not self._session.closed:
             await self._session.close()
+
+    def get_secret(self) -> str:
+        """Return the current RPC secret."""
+        return self._secret
+
+    def set_secret(self, secret: str) -> None:
+        """Update the RPC secret used for subsequent requests."""
+        self._secret = secret
 
     # -- low-level RPC -------------------------------------------------------
 
@@ -204,6 +220,53 @@ class Aria2Client:
         return await self._call("aria2.getVersion")
 
 
+async def sync_aria2_settings(aria2: Aria2Client) -> dict[str, str]:
+    """Apply persisted aria2 global settings (and RPC secret) to *aria2*."""
+    rows = await fetch_all("SELECT key, value FROM settings")
+    db = {r["key"]: r["value"] for r in rows}
+
+    rpc_secret = (db.get("aria2_rpc_secret") or "").strip()
+    if rpc_secret:
+        aria2.set_secret(rpc_secret)
+
+    options: dict[str, str] = {}
+
+    raw_conc = db.get("max_concurrent_downloads")
+    if raw_conc not in (None, ""):
+        try:
+            conc = int(raw_conc)
+            if MIN_CONCURRENT_DOWNLOADS <= conc <= MAX_CONCURRENT_DOWNLOADS:
+                options["max-concurrent-downloads"] = str(conc)
+            else:
+                log.warning("out_of_range_persisted_concurrency_limit", value=conc)
+        except (TypeError, ValueError):
+            log.warning("invalid_persisted_concurrency_limit", value=raw_conc)
+
+    upload_limit = parse_nonneg_int(db.get("max_upload_speed"))
+    if upload_limit is not None:
+        options["max-overall-upload-limit"] = str(upload_limit)
+
+    bw_day = parse_nonneg_int(db.get("bw_day_limit"), default=0) or 0
+    bw_night = parse_nonneg_int(db.get("bw_night_limit"), default=0) or 0
+    if bw_day == 0 and bw_night == 0:
+        download_limit = parse_nonneg_int(db.get("max_download_speed"))
+        if download_limit is not None:
+            options["max-overall-download-limit"] = str(download_limit)
+
+    raw_dir = db.get("download_dir")
+    if raw_dir:
+        try:
+            options["dir"] = validate_download_dir(raw_dir)
+        except ValueError as exc:
+            log.warning("invalid_persisted_download_dir", value=raw_dir, error=str(exc))
+
+    if options:
+        await aria2.change_global_option(options)
+        log.info("aria2_settings_synced", options=options)
+
+    return options
+
+
 # ---------------------------------------------------------------------------
 # WebSocket event listener
 # ---------------------------------------------------------------------------
@@ -224,8 +287,13 @@ class Aria2EventListener:
         "aria2.onBtDownloadComplete",
     )
 
-    def __init__(self, ws_url: str | None = None) -> None:
+    def __init__(
+        self,
+        ws_url: str | None = None,
+        on_connect: Callable[[], Coroutine[Any, Any, None]] | None = None,
+    ) -> None:
         self._ws_url = ws_url or settings.aria2_rpc_url.replace("http", "ws", 1)
+        self._on_connect = on_connect
         self._callbacks: list[EventCallback] = []
         self._task: asyncio.Task[None] | None = None
 
@@ -240,6 +308,11 @@ class Aria2EventListener:
                 async with aiohttp.ClientSession() as session:
                     async with session.ws_connect(self._ws_url) as ws:
                         log.info("aria2_ws_connected", url=self._ws_url)
+                        if self._on_connect is not None:
+                            try:
+                                await self._on_connect()
+                            except Exception:
+                                log.warning("aria2_ws_on_connect_error", exc_info=True)
                         async for msg in ws:
                             if msg.type == aiohttp.WSMsgType.TEXT:
                                 await self._dispatch(msg.data)

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
+import ipaddress
+import os
+from pathlib import Path
 from typing import Any
 import structlog
-
-import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -16,7 +17,8 @@ from fastapi.responses import FileResponse
 from app.config import settings
 from app.database import init_db, execute_query, fetch_all
 from app.utils.logging import setup_logging
-from app.services.aria2 import Aria2Client, Aria2EventListener
+from app.utils.process import run_command
+from app.services.aria2 import Aria2Client, Aria2EventListener, sync_aria2_settings
 from app.services.ip_checker import IPCheckerService
 from app.services.scheduler import SchedulerService
 from app.services.bandwidth_scheduler import BandwidthScheduler
@@ -42,47 +44,62 @@ from app.routers import (
 # WebSocket manager
 from app.routers.websocket import manager
 
+_ARIA2_EVENT_MAP: dict[str, str] = {
+    "onDownloadStart": "download:started",
+    "onDownloadPause": "download:paused",
+    "onDownloadStop": "download:stopped",
+    "onDownloadComplete": "download:completed",
+    "onDownloadError": "download:error",
+    "onBtDownloadComplete": "download:bt_completed",
+}
+
+_aria2_client: Aria2Client | None = None
+
+
 async def on_aria2_event(event_type: str, event_data: dict[str, Any]) -> None:
     """Callback triggered by aria2 WebSocket notifications."""
     gid = event_data.get("gid", "")
     log.info("aria2_event_received", event=event_type, gid=gid)
-    
-    # Translate and broadcast to clients
-    ws_type = f"download:{event_type.replace('onDownload', '').lower()}"
-    if event_type == "onBtDownloadComplete":
-        ws_type = "download:bt_completed"
+
+    ws_type = _ARIA2_EVENT_MAP.get(
+        event_type, f"download:{event_type.replace('onDownload', '').lower()}"
+    )
+
+    client = _aria2_client
+    status_data: dict[str, Any] | None = None
+    if client is not None and event_type in (
+        "onDownloadComplete",
+        "onDownloadError",
+        "onDownloadStop",
+    ):
+        try:
+            status_data = await client.tell_status(gid)
+        except Exception as exc:
+            log.warning("aria2_event_status_fetch_failed", gid=gid, error=str(exc))
 
     # Enrich event with download name for browser notifications
     enriched: dict[str, Any] = {"gid": gid}
-    if event_type in ("onDownloadComplete", "onDownloadError"):
-        try:
-            from app.main import app_instance
-            client: Aria2Client = app_instance.state.aria2
-            quick_status = await client.tell_status(gid)
-            enriched["name"] = quick_status.get("name")
-        except Exception:
-            pass
+    if status_data and event_type in ("onDownloadComplete", "onDownloadError"):
+        enriched["name"] = status_data.get("name")
 
     await manager.broadcast(ws_type, enriched)
-    
-    # Enrich and save download to history if it has finished
-    if event_type in ("onDownloadComplete", "onDownloadError", "onDownloadStop"):
+
+    # Save finished downloads to history
+    if status_data and event_type in (
+        "onDownloadComplete",
+        "onDownloadError",
+        "onDownloadStop",
+    ):
         try:
-            # Import on-demand to avoid circular reference / startup races
-            from app.main import app_instance
-            client: Aria2Client = app_instance.state.aria2
-            status_data = await client.tell_status(gid)
-            
-            # Find download URIs
             uri_val = None
             if status_data.get("files"):
                 uris = status_data["files"][0].get("uris")
                 if uris:
                     uri_val = uris[0].get("uri")
-            
+
             from datetime import datetime, timezone
             now = datetime.now(timezone.utc).isoformat()
-            
+
             await execute_query(
                 """
                 INSERT INTO download_history (gid, name, size, status, download_speed, completed_at, uri)
@@ -107,20 +124,71 @@ async def on_ip_changed(ip_info: IPInfo) -> None:
     log.warning("public_ip_changed_broadcast", ip=ip_info.ip, country=ip_info.country)
     await manager.broadcast("ip:changed", ip_info.model_dump())
 
+async def _detect_lan_subnet(default_subnet: str) -> str:
+    """Detect the primary LAN CIDR using the allowlisted ``ip`` binary."""
+    default_res = await run_command("ip", "route", "show", "default", check=False)
+    default_iface = ""
+    if default_res.returncode == 0:
+        for line in default_res.stdout.splitlines():
+            tokens = line.split()
+            if "dev" in tokens:
+                idx = tokens.index("dev")
+                if idx + 1 < len(tokens):
+                    default_iface = tokens[idx + 1]
+                    break
+    if not default_iface:
+        return default_subnet
+
+    link_res = await run_command(
+        "ip", "route", "show", "dev", default_iface, "scope", "link", check=False
+    )
+    if link_res.returncode == 0:
+        for line in link_res.stdout.splitlines():
+            tokens = line.split()
+            if not tokens or tokens[0] == "default":
+                continue
+            try:
+                net = ipaddress.ip_network(tokens[0], strict=False)
+                if net.version == 4:
+                    return str(net)
+            except ValueError:
+                continue
+    return default_subnet
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Lifecycle events manager for database and external connections."""
+    global _aria2_client
     log.info("application_startup_init")
-    
+
+    if settings.secret_key == "CHANGE-ME-ON-FIRST-RUN":
+        log.warning(
+            "insecure_default_secret_key",
+            hint="Set DG_SECRET_KEY to a strong random value in production.",
+        )
+
     # 1. Initialize DB
     await init_db()
-    
+
     # 2. Setup aria2 client & listener
     aria2 = Aria2Client(settings.aria2_rpc_url, settings.aria2_rpc_secret)
     await aria2.open()
     app.state.aria2 = aria2
+    _aria2_client = aria2
+
+    bw_scheduler = BandwidthScheduler(aria2)
+
+    async def _on_aria2_connect() -> None:
+        await sync_aria2_settings(aria2)
+        await bw_scheduler.apply_now(force=True)
+
+    try:
+        await sync_aria2_settings(aria2)
+    except Exception as e:
+        log.warning("startup_aria2_settings_sync_failed", error=str(e))
     
-    listener = Aria2EventListener()
+    listener = Aria2EventListener(on_connect=_on_aria2_connect)
     listener.register(on_aria2_event)
     listener.start()
     app.state.aria2_listener = listener
@@ -137,11 +205,10 @@ async def lifespan(app: FastAPI):
     app.state.scheduler = scheduler
     
     # 5. Start bandwidth scheduler
-    bw_scheduler = BandwidthScheduler(aria2)
     bw_scheduler.start()
     app.state.bw_scheduler = bw_scheduler
     
-    # 6. Check auto-connect settings on startup
+    # 6. Check auto-connect settings on startup (reuse router service instances & locks)
     try:
         rows = await fetch_all("SELECT key, value FROM settings")
         settings_dict = {row["key"]: row["value"] for row in rows} if rows else {}
@@ -153,26 +220,12 @@ async def lifespan(app: FastAPI):
         
         if vpn_auto and vpn_server:
             log.info("startup_vpn_auto_connect_trigger", server_id=vpn_server)
-            from app.services.vpn import VPNService
-            vpn_svc = VPNService()
-            await vpn_svc.connect(vpn_server)
+            await vpn.vpn_service.connect(vpn_server)
             
         if ks_auto:
             log.info("startup_killswitch_auto_enable_trigger")
-            from app.services.killswitch import KillSwitchService
-            ks_svc = KillSwitchService()
-            # Detect LAN subnet dynamically
-            import subprocess
-            try:
-                lan_sub = "192.168.1.0/24"
-                out = subprocess.check_output("ip route | grep default | awk '{print $5}' | head -n1", shell=True).decode().strip()
-                if out:
-                    sub_out = subprocess.check_output(f"ip route | grep {out} | grep -v default | grep link | awk '{{print $1}}' | head -n1", shell=True).decode().strip()
-                    if sub_out:
-                        lan_sub = sub_out
-                await ks_svc.enable(lan_sub, settings.wireguard_interface)
-            except Exception as e:
-                await ks_svc.enable(settings.lan_subnet, settings.wireguard_interface)
+            lan_sub = await _detect_lan_subnet(settings.lan_subnet)
+            await vpn.killswitch_service.enable(lan_sub, settings.wireguard_interface)
     except Exception as e:
         log.error("startup_auto_tasks_failed", error=str(e))
         
@@ -186,6 +239,7 @@ async def lifespan(app: FastAPI):
     await ip_checker.close()
     await listener.stop()
     await aria2.close()
+    _aria2_client = None
 
 def create_app() -> FastAPI:
     """FastAPI Application Factory."""
@@ -195,22 +249,25 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     
-    # CORS setup
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],  # Restrict in production if needed
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    # CORS setup — only enabled when explicit origins are configured
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_credentials="*" not in settings.cors_origins,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
     
     @app.middleware("http")
-    async def log_request_headers(request, call_next):
+    async def log_api_request(request, call_next):
         if request.url.path.startswith("/api"):
-            auth_header = request.headers.get("authorization")
-            presence = "PRESENT" if auth_header else "MISSING"
-            preview = auth_header[:25] + "..." if auth_header else ""
-            log.info("incoming_api_request", path=request.url.path, auth_header_presence=presence, auth_header_preview=preview)
+            log.info(
+                "incoming_api_request",
+                method=request.method,
+                path=request.url.path,
+                has_auth=bool(request.headers.get("authorization")),
+            )
         return await call_next(request)
 
     # Mount API routers under /api
@@ -234,19 +291,26 @@ def create_app() -> FastAPI:
         if os.path.exists(assets_path):
             app.mount("/assets", StaticFiles(directory=assets_path), name="assets")
             
+        frontend_root = Path(frontend_path).resolve()
+
         @app.get("/{catchall:path}")
         async def serve_spa(catchall: str):
             if catchall.startswith("api"):
                 raise HTTPException(status_code=404, detail="API route not found")
-            
-            # Check if file exists in frontend folder (e.g. favicon.ico, etc.)
-            file_path = os.path.join(frontend_path, catchall)
-            if catchall and os.path.isfile(file_path):
-                return FileResponse(file_path)
-                
+
+            # Serve real static files only if they stay strictly inside frontend_root
+            if catchall:
+                candidate = (frontend_root / catchall).resolve()
+                try:
+                    candidate.relative_to(frontend_root)
+                except ValueError:
+                    raise HTTPException(status_code=404, detail="Not found")
+                if candidate.is_file():
+                    return FileResponse(candidate)
+
             return FileResponse(
-                os.path.join(frontend_path, "index.html"),
-                headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
+                frontend_root / "index.html",
+                headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
             )
             
     return app

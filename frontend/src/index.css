@@ -456,13 +456,29 @@ input::placeholder { color: oklch(0.42 0.03 255) !important; }
 /* ═══════════════════════════════════════════════
    SCROLLBAR
 ═══════════════════════════════════════════════ */
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: oklch(0.26 0.04 255);
-  border-radius: 99px;
+:root {
+  --scrollbar-thumb: oklch(0.42 0.04 255);
+  --scrollbar-thumb-hover: oklch(0.52 0.06 270);
+  --scrollbar-track: transparent;
 }
-::-webkit-scrollbar-thumb:hover { background: oklch(0.34 0.06 270); }
+
+* {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+}
 
 /* ═══════════════════════════════════════════════
    POPOVER / DROPDOWN

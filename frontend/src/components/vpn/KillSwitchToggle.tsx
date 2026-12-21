@@ -51,7 +51,7 @@ export default function KillSwitchToggle() {
             checked={killswitch?.enabled || false}
             onCheckedChange={handleToggle}
             disabled={isLoading || isTransitioning}
-            className="data-[state=checked]:bg-[#4f46e5] data-[state=unchecked]:bg-[#121624] cursor-pointer"
+            className="data-checked:bg-[#4f46e5] data-unchecked:bg-[#121624] cursor-pointer"
           />
         </div>
 

@@ -1,3 +1,6 @@
+export const MIN_CONCURRENT_DOWNLOADS = 1
+export const MAX_CONCURRENT_DOWNLOADS = 20
+
 export const ROUTES = {
   DASHBOARD: '/',
   DOWNLOADS: '/downloads',
@@ -22,6 +25,7 @@ export const QUERY_KEYS = {
   FOLDER_LIST: ['files', 'dirs'],
   LOGS: ['logs', 'tail'],
   SCHEDULED_DOWNLOADS: ['schedules', 'list'],
+  SETTINGS: ['settings'],
 }
 
 export const WS_EVENTS = {

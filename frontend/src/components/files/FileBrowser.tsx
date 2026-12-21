@@ -23,13 +23,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useFiles, useRenameFile, useDeleteFile, useCreateDir } from '@/hooks/use-files'
+import { useFiles, useFolderList, useRenameFile, useDeleteFile, useCreateDir } from '@/hooks/use-files'
+import { errorDetail } from '@/lib/api'
 import { formatBytes } from '@/lib/utils'
 import { toast } from 'sonner'
 
 export default function FileBrowser() {
+  const [selectedRoot, setSelectedRoot] = useState<string>('')
   const [currentPath, setCurrentPath] = useState<string>('')
-  const { data: files, isLoading } = useFiles(currentPath)
+  const { data: rootGroups } = useFolderList()
+  const roots = (rootGroups ?? []).map((g) => g.root)
+  const activeRoot = selectedRoot || undefined
+  const displayRoot = selectedRoot || roots[0] || '/downloads'
+  const { data: files, isLoading } = useFiles(currentPath, activeRoot)
 
   const renameMutation = useRenameFile()
   const deleteMutation = useDeleteFile()
@@ -91,10 +97,10 @@ export default function FileBrowser() {
     if (!newDirName.trim()) return
 
     const fullPath = currentPath ? `${currentPath}/${newDirName.trim()}` : newDirName.trim()
-    toast.promise(createDirMutation.mutateAsync({ path: fullPath }), {
+    toast.promise(createDirMutation.mutateAsync({ path: fullPath, root: activeRoot }), {
       loading: 'Creating folder...',
       success: `Folder "${newDirName}" created`,
-      error: 'Failed to create folder',
+      error: (err) => `Failed to create folder: ${errorDetail(err)}`,
     })
     setNewDirName('')
     setMkdirOpen(false)
@@ -109,11 +115,12 @@ export default function FileBrowser() {
       renameMutation.mutateAsync({
         path: fullPath,
         new_name: renameInput.trim(),
+        root: activeRoot,
       }),
       {
         loading: 'Renaming file...',
         success: 'File renamed successfully',
-        error: 'Failed to rename file',
+        error: (err) => `Failed to rename file: ${errorDetail(err)}`,
       }
     )
     setSelectedFile(null)
@@ -124,10 +131,10 @@ export default function FileBrowser() {
   const handleDelete = (name: string) => {
     const fullPath = currentPath ? `${currentPath}/${name}` : name
     if (confirm(`Are you sure you want to delete "${name}"? This action is permanent.`)) {
-      toast.promise(deleteMutation.mutateAsync(fullPath), {
+      toast.promise(deleteMutation.mutateAsync({ path: fullPath, root: activeRoot }), {
         loading: 'Deleting file...',
         success: 'Deleted successfully',
-        error: 'Failed to delete file',
+        error: (err) => `Failed to delete file: ${errorDetail(err)}`,
       })
     }
   }
@@ -141,7 +148,7 @@ export default function FileBrowser() {
             File Sandbox
           </CardTitle>
           <CardDescription className="text-xs text-slate-500">
-            Securely browse and manage downloaded items under /downloads/
+            Securely browse and manage downloaded items under {displayRoot}
           </CardDescription>
         </div>
         <div className="flex gap-2">
@@ -165,6 +172,32 @@ export default function FileBrowser() {
         </div>
       </CardHeader>
       <CardContent className="p-6 space-y-4 flex-1">
+        {/* Root switcher when extra_dirs are configured */}
+        {roots.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {roots.map((root, idx) => {
+              const isSelected = selectedRoot ? selectedRoot === root : idx === 0
+              return (
+                <button
+                  key={root}
+                  type="button"
+                  onClick={() => {
+                    setSelectedRoot(idx === 0 ? '' : root)
+                    setCurrentPath('')
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-semibold border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#4f46e5]/20 text-indigo-300 border-[#4f46e5]/40'
+                      : 'bg-[#111625]/40 text-slate-400 border-[#222533]/50 hover:text-white hover:bg-[#1a1f2e]'
+                  }`}
+                >
+                  {root}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         {/* Breadcrumb row */}
         {renderBreadcrumbs()}
 

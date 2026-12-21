@@ -66,13 +66,31 @@ class LogStreamer:
 
     @staticmethod
     async def _tail_file(path: str, num_lines: int) -> list[str]:
-        """Read the last *num_lines* from a regular file."""
+        """Read the last *num_lines* from a regular file using bounded backward seeks."""
+        if num_lines <= 0:
+            return []
         try:
             p = Path(path)
             if not p.is_file():
                 return [f"[Log file not found: {path}]"]
-            text = p.read_text(errors="replace")
-            lines = text.splitlines()
+            chunk_size = 64 * 1024
+            max_bytes = 2 * 1024 * 1024
+            chunks: list[bytes] = []
+            read_total = 0
+            newline_count = 0
+            with open(p, "rb") as fh:
+                fh.seek(0, 2)
+                pos = fh.tell()
+                while pos > 0 and newline_count <= num_lines and read_total < max_bytes:
+                    step = min(chunk_size, pos, max_bytes - read_total)
+                    pos -= step
+                    fh.seek(pos)
+                    data = fh.read(step)
+                    chunks.append(data)
+                    read_total += len(data)
+                    newline_count += data.count(b"\n")
+            raw = b"".join(reversed(chunks))
+            lines = raw.decode(errors="replace").splitlines()
             return lines[-num_lines:]
         except Exception as exc:
             return [f"[Error reading log: {exc}]"]
@@ -124,11 +142,19 @@ class LogStreamer:
     async def _follow_journal(
         source: str, unit: str, callback: TailCallback
     ) -> None:
-        """Follow journalctl output in real time."""
-        args: list[str] = ["/usr/bin/journalctl", "--no-pager", "-f", "--output", "short-iso"]
+        """Follow journalctl output in real time (using sudo like _journal_lines)."""
+        args: list[str] = [
+            "/usr/bin/sudo",
+            "/usr/bin/journalctl",
+            "--no-pager",
+            "-f",
+            "--output",
+            "short-iso",
+        ]
         if unit:
             args.extend(["-u", unit])
 
+        proc: asyncio.subprocess.Process | None = None
         try:
             proc = await asyncio.create_subprocess_exec(
                 *args,
@@ -140,6 +166,7 @@ class LogStreamer:
                 line = raw_line.decode(errors="replace").rstrip()
                 await callback(source, line)
         except asyncio.CancelledError:
-            proc.terminate()  # type: ignore[union-attr]
+            if proc is not None and proc.returncode is None:
+                proc.terminate()
         except Exception:
             log.error("follow_journal_error", source=source, exc_info=True)

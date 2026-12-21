@@ -1,4 +1,12 @@
-import axios from 'axios'
+import axios, { isAxiosError } from 'axios'
+
+export function errorDetail(error: unknown): string {
+  if (isAxiosError(error)) {
+    const detail = error.response?.data?.detail
+    if (typeof detail === 'string') return detail
+  }
+  return error instanceof Error ? error.message : 'Request failed'
+}
 
 const api = axios.create({
   baseURL: '/api',

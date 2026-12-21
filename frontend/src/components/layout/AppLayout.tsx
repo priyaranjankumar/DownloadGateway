@@ -10,24 +10,21 @@ import { requestNotificationPermission } from '@/lib/notifications'
 
 export default function AppLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
-
-  // Gate: if no token in localStorage, redirect to login immediately.
-  // This runs BEFORE any child components mount, preventing unauthenticated queries.
   const token = localStorage.getItem('token')
+
+  // Hooks always run in the same order; queries/WS are gated by `enabled` inside.
+  const { data: user, isLoading, isError } = useCurrentUser()
+  useWebSocket(Boolean(token))
+
+  useEffect(() => {
+    if (token) {
+      requestNotificationPermission()
+    }
+  }, [token])
+
   if (!token) {
     return <Navigate to={ROUTES.LOGIN} replace />
   }
-
-  // Now that we know a token exists, fetch the current user to validate it.
-  const { data: user, isLoading, isError } = useCurrentUser()
-
-  // Start the background WebSocket connection
-  useWebSocket()
-
-  // Request browser notification permission on first authenticated load
-  useEffect(() => {
-    requestNotificationPermission()
-  }, [])
 
   if (isLoading) {
     return (

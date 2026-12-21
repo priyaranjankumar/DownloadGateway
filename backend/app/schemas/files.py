@@ -14,6 +14,7 @@ class FileEntry(BaseModel):
     size: int | None = None
     modified: str | None = None
     children_count: int | None = None
+    root: str | None = None
 
 
 class RenameRequest(BaseModel):
@@ -21,6 +22,7 @@ class RenameRequest(BaseModel):
 
     path: str
     new_name: str
+    root: str | None = None
 
 
 class MoveFileRequest(BaseModel):
@@ -28,12 +30,15 @@ class MoveFileRequest(BaseModel):
 
     src: str
     dst: str
+    src_root: str | None = None
+    dst_root: str | None = None
 
 
 class CreateDirRequest(BaseModel):
     """Create a new directory inside the sandbox."""
 
     path: str
+    root: str | None = None
 
 
 class DirGroup(BaseModel):

@@ -5,13 +5,14 @@ import { QUERY_KEYS, WS_EVENTS } from '@/lib/constants'
 import { WSEvent } from '@/types/websocket'
 import { sendNotification } from '@/lib/notifications'
 
-export function useWebSocket() {
+export function useWebSocket(enabled: boolean = true) {
   const queryClient = useQueryClient()
   const ws = useRef<WebSocket | null>(null)
   const reconnectTimeout = useRef<number | null>(null)
   const reconnectDelay = useRef<number>(1000) // Initial delay 1s
 
   const connect = () => {
+    if (!enabled) return
     const token = localStorage.getItem('token')
     if (!token) return
 
@@ -129,6 +130,7 @@ export function useWebSocket() {
   }
 
   useEffect(() => {
+    if (!enabled) return
     connect()
 
     return () => {
@@ -140,5 +142,5 @@ export function useWebSocket() {
         window.clearTimeout(reconnectTimeout.current)
       }
     }
-  }, [])
+  }, [enabled])
 }

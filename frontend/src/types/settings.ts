@@ -4,6 +4,7 @@ export interface AppSettings {
   max_download_speed?: number | null
   max_upload_speed?: number | null
   aria2_rpc_secret?: string | null
+  aria2_rpc_secret_set?: boolean | null
   vpn_auto_connect?: boolean | null
   vpn_auto_connect_server?: string | null
   killswitch_auto_enable?: boolean | null

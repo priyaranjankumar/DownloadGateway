@@ -4,14 +4,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
-import api from '@/lib/api'
+import { Switch } from '@/components/ui/switch'
+import api, { errorDetail } from '@/lib/api'
+import { MAX_CONCURRENT_DOWNLOADS, MIN_CONCURRENT_DOWNLOADS } from '@/lib/constants'
 import { useChangePassword } from '@/hooks/use-auth'
+import { useSettings, useUpdateSettings } from '@/hooks/use-settings'
+import { useVPNServers } from '@/hooks/use-vpn'
 import { AppSettings } from '@/types/settings'
 import { toast } from 'sonner'
 import { isNotificationSupported, requestNotificationPermission } from '@/lib/notifications'
 
 export default function SettingsPage() {
   const changePasswordMutation = useChangePassword()
+  const { data: fetchedSettings, isLoading, isError, error: loadError } = useSettings()
+  const updateSettingsMutation = useUpdateSettings()
+  const { data: vpnServers } = useVPNServers()
 
   // App Settings States
   const [settings, setSettings] = useState<AppSettings>({
@@ -20,7 +27,9 @@ export default function SettingsPage() {
     max_download_speed: 0,
     max_upload_speed: 0,
     aria2_rpc_secret: '',
+    aria2_rpc_secret_set: false,
     vpn_auto_connect: false,
+    vpn_auto_connect_server: '',
     killswitch_auto_enable: false,
     notification_download_complete: true,
     notification_download_error: true,
@@ -30,9 +39,10 @@ export default function SettingsPage() {
     bw_day_limit: 0,
     bw_night_limit: 0,
   })
+  const [rpcSecretInput, setRpcSecretInput] = useState('')
   
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSaving, setIsSaving] = useState(false)
+  const [maxConcurrentInput, setMaxConcurrentInput] = useState('5')
+  const isSaving = updateSettingsMutation.isPending
 
   // Account Password States
   const [currentPassword, setCurrentPassword] = useState('')
@@ -55,33 +65,62 @@ export default function SettingsPage() {
     }
   }, [])
 
-  const fetchSettings = async () => {
-    try {
-      const { data } = await api.get<AppSettings>('/settings')
-      setSettings(data)
-    } catch (err: any) {
-      toast.error(`Failed to load settings: ${err.message}`)
-    } finally {
-      setIsLoading(false)
+  useEffect(() => {
+    if (fetchedSettings) {
+      setSettings(fetchedSettings)
+      setMaxConcurrentInput(
+        fetchedSettings.max_concurrent_downloads != null
+          ? String(fetchedSettings.max_concurrent_downloads)
+          : ''
+      )
     }
-  }
+  }, [fetchedSettings])
 
   useEffect(() => {
-    fetchSettings()
-  }, [])
+    if (isError && loadError) {
+      toast.error(`Failed to load settings: ${errorDetail(loadError)}`)
+    }
+  }, [isError, loadError])
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsSaving(true)
+
+    const payload: AppSettings = { ...settings }
+    delete payload.aria2_rpc_secret_set
+    if (rpcSecretInput.trim() !== '') {
+      payload.aria2_rpc_secret = rpcSecretInput.trim()
+    } else {
+      delete payload.aria2_rpc_secret
+    }
+    if (maxConcurrentInput.trim() === '') {
+      toast.error(
+        `Max Concurrent Tasks must be between ${MIN_CONCURRENT_DOWNLOADS} and ${MAX_CONCURRENT_DOWNLOADS}`
+      )
+      return
+    }
+    const parsedLimit = Number(maxConcurrentInput)
+    if (
+      !Number.isInteger(parsedLimit) ||
+      parsedLimit < MIN_CONCURRENT_DOWNLOADS ||
+      parsedLimit > MAX_CONCURRENT_DOWNLOADS
+    ) {
+      toast.error(
+        `Max Concurrent Tasks must be a whole number between ${MIN_CONCURRENT_DOWNLOADS} and ${MAX_CONCURRENT_DOWNLOADS}`
+      )
+      return
+    }
+    payload.max_concurrent_downloads = parsedLimit
 
     try {
-      const { data } = await api.put<AppSettings>('/settings', settings)
+      const data = await updateSettingsMutation.mutateAsync(payload)
       setSettings(data)
+      setRpcSecretInput('')
+      setMaxConcurrentInput(
+        data.max_concurrent_downloads != null ? String(data.max_concurrent_downloads) : ''
+      )
       toast.success('Configuration saved successfully!')
-    } catch (err: any) {
-      toast.error(`Failed to save settings: ${err.message}`)
-    } finally {
-      setIsSaving(false)
+    } catch (err) {
+      toast.error(`Failed to save settings: ${errorDetail(err)}`)
     }
   }
 
@@ -157,21 +196,13 @@ export default function SettingsPage() {
     }
   }
 
-  // Toggle helper for notification switches
+  // Switch wrapper matching app dark styling
   const ToggleSwitch = ({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) => (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={`relative w-10 h-[22px] rounded-full transition-colors duration-200 cursor-pointer ${
-        checked ? 'bg-[#4f46e5]' : 'bg-[#222533]'
-      }`}
-    >
-      <span
-        className={`absolute top-[3px] left-[3px] w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${
-          checked ? 'translate-x-[18px]' : ''
-        }`}
-      />
-    </button>
+    <Switch
+      checked={checked}
+      onCheckedChange={onChange}
+      className="data-checked:bg-[#4f46e5] data-unchecked:bg-[#222533] cursor-pointer"
+    />
   )
 
   return (
@@ -217,13 +248,16 @@ export default function SettingsPage() {
                       </label>
                       <Input
                         type="number"
-                        min="1"
-                        max="20"
-                        value={settings.max_concurrent_downloads || 5}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, max_concurrent_downloads: parseInt(e.target.value) || 5 })}
+                        min={MIN_CONCURRENT_DOWNLOADS}
+                        max={MAX_CONCURRENT_DOWNLOADS}
+                        value={maxConcurrentInput}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMaxConcurrentInput(e.target.value)}
                         className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
                         required
                       />
+                      <p className="text-[10px] text-slate-500">
+                        Extra downloads wait in the queue and auto-start as active tasks finish. Lowering this limit lets running tasks finish first.
+                      </p>
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
@@ -325,18 +359,74 @@ export default function SettingsPage() {
                     <Lock className="w-4 h-4 text-indigo-400" />
                     VPN & Firewall Settings
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="space-y-3 text-xs">
+                    <div className="flex items-center justify-between py-2">
+                      <div>
+                        <p className="text-slate-200 font-medium">Auto-Connect VPN on Startup</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Connect automatically to the selected server when the backend starts</p>
+                      </div>
+                      <ToggleSwitch
+                        checked={settings.vpn_auto_connect ?? false}
+                        onChange={(v) => setSettings({ ...settings, vpn_auto_connect: v })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                        Startup VPN Server
+                      </label>
+                      <select
+                        value={settings.vpn_auto_connect_server || ''}
+                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                          setSettings({ ...settings, vpn_auto_connect_server: e.target.value })
+                        }
+                        disabled={!settings.vpn_auto_connect}
+                        className="w-full h-10 px-3 bg-[#111625]/60 border border-[#222533] text-slate-200 rounded-xl focus:ring-1 focus:ring-[#4f46e5] focus:outline-none disabled:opacity-50"
+                      >
+                        <option value="">Select a VPN server...</option>
+                        {settings.vpn_auto_connect_server &&
+                          !(vpnServers ?? []).some((s) => s.id === settings.vpn_auto_connect_server) && (
+                            <option value={settings.vpn_auto_connect_server}>
+                              {settings.vpn_auto_connect_server}
+                            </option>
+                          )}
+                        {(vpnServers ?? []).map((server) => (
+                          <option key={server.id} value={server.id}>
+                            {server.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex items-center justify-between py-2">
+                      <div>
+                        <p className="text-slate-200 font-medium">Auto-Enable Kill Switch on Startup</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Install iptables kill switch rules automatically when the backend starts</p>
+                      </div>
+                      <ToggleSwitch
+                        checked={settings.killswitch_auto_enable ?? false}
+                        onChange={(v) => setSettings({ ...settings, killswitch_auto_enable: v })}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
                     <div className="space-y-1.5">
                       <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                         Aria2 RPC Secret Token
                       </label>
                       <Input
                         type="password"
-                        placeholder="RPC Secret token"
-                        value={settings.aria2_rpc_secret || ''}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, aria2_rpc_secret: e.target.value })}
+                        autoComplete="new-password"
+                        placeholder={
+                          settings.aria2_rpc_secret_set
+                            ? 'Configured — leave blank to keep current'
+                            : 'RPC Secret token'
+                        }
+                        value={rpcSecretInput}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRpcSecretInput(e.target.value)}
                         className="bg-[#111625]/60 border-[#222533] text-slate-200 rounded-xl focus:ring-[#4f46e5]"
                       />
+                      <p className="text-[10px] text-slate-500">
+                        Write-only token used by the backend to authenticate with aria2 (must match <code>rpc-secret</code> in <code>aria2.conf</code>).
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -488,11 +578,14 @@ export default function SettingsPage() {
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  <label htmlFor="settings-current-password" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                     Current Password
                   </label>
                   <Input
+                    id="settings-current-password"
+                    name="current-password"
                     type="password"
+                    autoComplete="current-password"
                     value={currentPassword}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCurrentPassword(e.target.value)}
                     required
@@ -500,11 +593,14 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  <label htmlFor="settings-new-password" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                     New Password
                   </label>
                   <Input
+                    id="settings-new-password"
+                    name="new-password"
                     type="password"
+                    autoComplete="new-password"
                     value={newPassword}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPassword(e.target.value)}
                     required
@@ -512,11 +608,14 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  <label htmlFor="settings-confirm-password" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                     Confirm New Password
                   </label>
                   <Input
+                    id="settings-confirm-password"
+                    name="confirm-password"
                     type="password"
+                    autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmPassword(e.target.value)}
                     required

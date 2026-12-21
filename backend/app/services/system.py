@@ -8,7 +8,8 @@ import psutil
 import structlog
 
 from app.config import settings
-from app.schemas.system import SystemStats
+from app.schemas.system import DiskInfo, SystemStats
+from app.services.roots import allowed_download_roots
 
 log = structlog.get_logger(__name__)
 
@@ -21,6 +22,39 @@ class SystemService:
         self._prev_net: psutil._common.snetio | None = None
         self._prev_net_time: float = 0.0
 
+    @staticmethod
+    def _collect_disks() -> tuple[psutil._common.sdiskusage, list[DiskInfo]]:
+        """Measure disk usage across ``download_dir`` and ``extra_dirs``."""
+        try:
+            primary = psutil.disk_usage(settings.download_dir)
+        except OSError:
+            primary = psutil.disk_usage("/")
+
+        disks: list[DiskInfo] = []
+        for resolved in allowed_download_roots():
+            try:
+                usage = psutil.disk_usage(str(resolved))
+            except OSError:
+                continue
+            disks.append(
+                DiskInfo(
+                    path=str(resolved),
+                    used=usage.used,
+                    total=usage.total,
+                    percent=usage.percent,
+                )
+            )
+        if not disks:
+            disks.append(
+                DiskInfo(
+                    path="/",
+                    used=primary.used,
+                    total=primary.total,
+                    percent=primary.percent,
+                )
+            )
+        return primary, disks
+
     def get_stats(self) -> SystemStats:
         """Return a point-in-time system snapshot."""
         # CPU
@@ -30,11 +64,8 @@ class SystemService:
         # RAM
         mem = psutil.virtual_memory()
 
-        # Disk — use the mount point that contains the download directory
-        try:
-            disk = psutil.disk_usage(settings.download_dir)
-        except FileNotFoundError:
-            disk = psutil.disk_usage("/")
+        # Disks — primary download_dir plus configured extra_dirs
+        disk, disks = self._collect_disks()
 
         # Temperature — best effort
         cpu_temp: float | None = None
@@ -75,6 +106,7 @@ class SystemService:
             disk_used=disk.used,
             disk_total=disk.total,
             disk_percent=disk.percent,
+            disks=disks,
             cpu_temp=cpu_temp,
             uptime=uptime,
             load_avg=load_avg,

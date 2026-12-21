@@ -127,12 +127,19 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Username */}
             <div className="space-y-1.5 text-xs text-slate-400">
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <label htmlFor="login-username" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                 Username
               </label>
               <div className="relative">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
                 <Input
+                  id="login-username"
+                  name="username"
+                  autoComplete="username"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  enterKeyHint="next"
                   placeholder="admin"
                   value={username}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUsername(e.target.value)}
@@ -144,13 +151,17 @@ export default function LoginPage() {
 
             {/* Password */}
             <div className="space-y-1.5 text-xs text-slate-400">
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <label htmlFor="login-password" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                 Password
               </label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
                 <Input
+                  id="login-password"
+                  name="password"
                   type="password"
+                  autoComplete={isRegistering ? 'new-password' : 'current-password'}
+                  enterKeyHint={isRegistering ? 'next' : 'done'}
                   placeholder="••••••••"
                   value={password}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
@@ -163,13 +174,17 @@ export default function LoginPage() {
             {/* Confirm Password (Setup mode) */}
             {isRegistering && (
               <div className="space-y-1.5 text-xs text-slate-400">
-                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                <label htmlFor="login-confirm-password" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                   Confirm Password
                 </label>
                 <div className="relative">
                   <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
                   <Input
+                    id="login-confirm-password"
+                    name="confirm-password"
                     type="password"
+                    autoComplete="new-password"
+                    enterKeyHint="done"
                     placeholder="••••••••"
                     value={confirmPassword}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmPassword(e.target.value)}

@@ -1,15 +1,10 @@
-import { isAxiosError } from 'axios'
 import { useRef } from 'react'
 import { Globe, Server, Upload, Trash2 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useVPNServers, useVPNStatus, useVPNConnect, useUploadVPNConfigs, useDeleteVPNConfig } from '@/hooks/use-vpn'
+import { errorDetail } from '@/lib/api'
 import { toast } from 'sonner'
-
-function errorDetail(error: Error) {
-  const detail = isAxiosError(error) && error.response?.data?.detail
-  return typeof detail === 'string' ? detail : error.message
-}
 
 export default function ServerList() {
   const { data: servers, isLoading } = useVPNServers()

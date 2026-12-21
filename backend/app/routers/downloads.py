@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.schemas.downloads import (
     DownloadInfo,
@@ -13,6 +13,7 @@ from app.schemas.downloads import (
     DownloadHistoryItem,
 )
 from app.services.aria2 import Aria2Client
+from app.services.roots import validate_download_dir
 from app.dependencies import get_current_user, get_aria2_client
 from app.database import fetch_all
 
@@ -77,11 +78,15 @@ async def get_global_stats(
 
 @router.get("/history", response_model=list[DownloadHistoryItem])
 async def get_download_history(
+    limit: int = Query(500, ge=1, le=5000),
+    offset: int = Query(0, ge=0),
     username: str = Depends(get_current_user),
 ) -> list[DownloadHistoryItem]:
     """Retrieve completed/failed download history records from database."""
     rows = await fetch_all(
-        "SELECT id, gid, name, size, status, download_speed, completed_at, uri FROM download_history ORDER BY id DESC"
+        "SELECT id, gid, name, size, status, download_speed, completed_at, uri "
+        "FROM download_history ORDER BY id DESC LIMIT ? OFFSET ?",
+        (limit, offset),
     )
     return [DownloadHistoryItem(**row) for row in rows]
 
@@ -108,19 +113,28 @@ async def add_download(
     username: str = Depends(get_current_user),
 ) -> dict[str, str]:
     """Add a new download from URIs, magnet, or base64 torrent upload."""
+    opts = dict(req.options or {})
+    if opts.get("dir"):
+        try:
+            opts["dir"] = validate_download_dir(opts["dir"])
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            )
+    if not req.torrent and not req.uris:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Must provide either uris or torrent data",
+        )
     try:
-        opts = req.options or {}
         if req.torrent:
             gid = await client.add_torrent(req.torrent, opts)
             return {"gid": gid}
-        elif req.uris:
-            gid = await client.add_uri(req.uris, opts)
-            return {"gid": gid}
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Must provide either uris or torrent data",
-            )
+        gid = await client.add_uri(req.uris or [], opts)
+        return {"gid": gid}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

@@ -12,20 +12,48 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAddDownload } from '@/hooks/use-downloads'
 import { useCreateSchedule } from '@/hooks/use-schedules'
+import { errorDetail } from '@/lib/api'
 import { toast } from 'sonner'
 
-export default function AddDownloadDialog() {
+interface AddDownloadDialogProps {
+  activeCount?: number
+  maxConcurrent?: number | null
+}
+
+async function submitUrisInBatch(
+  uris: string[],
+  submitOne: (uri: string) => Promise<unknown>
+): Promise<{ added: number; failedUris: string[]; firstError: string }> {
+  let added = 0
+  const failedUris: string[] = []
+  let firstError = ''
+  for (const uri of uris) {
+    try {
+      await submitOne(uri)
+      added += 1
+    } catch (err) {
+      failedUris.push(uri)
+      if (!firstError) firstError = errorDetail(err)
+    }
+  }
+  return { added, failedUris, firstError }
+}
+
+export default function AddDownloadDialog({ activeCount, maxConcurrent }: AddDownloadDialogProps) {
   const [open, setOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('uris')
   const [urisInput, setUrisInput] = useState('')
+  const [separateLines, setSeparateLines] = useState(true)
   const [torrentB64, setTorrentB64] = useState('')
   const [torrentName, setTorrentName] = useState('')
   const [downloadDir, setDownloadDir] = useState('')
   const [scheduleEnabled, setScheduleEnabled] = useState(false)
   const [scheduleAt, setScheduleAt] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   
   const addDownloadMutation = useAddDownload()
@@ -57,58 +85,120 @@ export default function AddDownloadDialog() {
       options.dir = downloadDir.trim()
     }
 
+    const hasOptions = Object.keys(options).length > 0
+    const freeSlots =
+      maxConcurrent !== null && maxConcurrent !== undefined && activeCount !== undefined
+        ? Math.max(0, maxConcurrent - activeCount)
+        : null
+
+    setIsSubmitting(true)
     try {
       if (scheduleEnabled && scheduleAt) {
         const utcDate = new Date(scheduleAt).toISOString()
-        const payload: any = { schedule_at: utcDate }
-        if (Object.keys(options).length > 0) payload.options = options
-        
+        const scheduledLabel = new Date(scheduleAt).toLocaleString()
+
         if (activeTab === 'uris') {
           const uris = urisInput.split('\n').map((u) => u.trim()).filter((u) => u.length > 0)
           if (uris.length === 0) {
             toast.error('Please enter at least one URL')
             return
           }
-          payload.uris = uris
+
+          if (separateLines && uris.length > 1) {
+            const { added, failedUris, firstError } = await submitUrisInBatch(uris, (uri) =>
+              createScheduleMutation.mutateAsync({
+                uris: [uri],
+                schedule_at: utcDate,
+                ...(hasOptions ? { options } : {}),
+              })
+            )
+            if (added > 0) {
+              toast.success(`Scheduled ${added} download${added !== 1 ? 's' : ''} for ${scheduledLabel}`)
+            }
+            if (failedUris.length > 0) {
+              toast.error(`Failed to schedule ${failedUris.length}: ${firstError}`)
+              setUrisInput(failedUris.join('\n'))
+              return
+            }
+          } else {
+            await toast.promise(
+              createScheduleMutation.mutateAsync({
+                uris,
+                schedule_at: utcDate,
+                ...(hasOptions ? { options } : {}),
+              }),
+              {
+                loading: 'Scheduling download...',
+                success: `Download scheduled for ${scheduledLabel}`,
+                error: (err) => `Failed to schedule: ${errorDetail(err)}`,
+              }
+            )
+          }
         } else {
           if (!torrentB64) {
             toast.error('Please upload a torrent file')
             return
           }
-          payload.torrent = torrentB64
+          await toast.promise(
+            createScheduleMutation.mutateAsync({
+              torrent: torrentB64,
+              schedule_at: utcDate,
+              ...(hasOptions ? { options } : {}),
+            }),
+            {
+              loading: 'Scheduling download...',
+              success: `Download scheduled for ${scheduledLabel}`,
+              error: (err) => `Failed to schedule: ${errorDetail(err)}`,
+            }
+          )
         }
-        
-        await toast.promise(
-          createScheduleMutation.mutateAsync(payload),
-          {
-            loading: 'Scheduling download...',
-            success: `Download scheduled for ${new Date(scheduleAt).toLocaleString()}`,
-            error: (err) => `Failed to schedule: ${err.message}`,
-          }
-        )
       } else {
         if (activeTab === 'uris') {
           const uris = urisInput
             .split('\n')
             .map((u) => u.trim())
             .filter((u) => u.length > 0)
-          
+
           if (uris.length === 0) {
             toast.error('Please enter at least one URL')
             return
           }
 
-          await toast.promise(
-            addDownloadMutation.mutateAsync({
-              uris,
-              options,
-            }),
-            {
-              loading: 'Submitting task to aria2...',
-              success: 'Task added successfully!',
-              error: (err) => `Failed to add task: ${err.message}`,
+          if (separateLines && uris.length > 1) {
+            const { added, failedUris, firstError } = await submitUrisInBatch(uris, (uri) =>
+              addDownloadMutation.mutateAsync({ uris: [uri], options })
+            )
+            if (added > 0) {
+              if (freeSlots !== null && added > freeSlots) {
+                const starting = Math.min(added, freeSlots)
+                const queued = added - starting
+                toast.success(
+                  starting > 0
+                    ? `Added ${added} downloads (${starting} starting, ${queued} queued)`
+                    : `Added ${added} downloads to queue`
+                )
+              } else {
+                toast.success(`Added ${added} downloads`)
+              }
             }
-          )
+            if (failedUris.length > 0) {
+              toast.error(`Failed to add ${failedUris.length}: ${firstError}`)
+              setUrisInput(failedUris.join('\n'))
+              return
+            }
+          } else {
+            await toast.promise(
+              addDownloadMutation.mutateAsync({
+                uris,
+                options,
+              }),
+              {
+                loading: 'Submitting task to aria2...',
+                success: freeSlots === 0 ? 'Added to queue (all slots are busy)' : 'Task added successfully!',
+                error: (err) => `Failed to add task: ${errorDetail(err)}`,
+              }
+            )
+          }
         } else {
           if (!torrentB64) {
             toast.error('Please upload a torrent file')
@@ -122,8 +212,8 @@ export default function AddDownloadDialog() {
             }),
             {
               loading: 'Uploading torrent metadata to aria2...',
-              success: 'Torrent download initialized!',
-              error: (err) => `Failed to start torrent: ${err.message}`,
+              success: freeSlots === 0 ? 'Torrent added to queue!' : 'Torrent download initialized!',
+              error: (err) => `Failed to start torrent: ${errorDetail(err)}`,
             }
           )
         }
@@ -131,6 +221,7 @@ export default function AddDownloadDialog() {
 
       // Reset form states
       setUrisInput('')
+      setSeparateLines(true)
       setTorrentB64('')
       setTorrentName('')
       setDownloadDir('')
@@ -138,8 +229,10 @@ export default function AddDownloadDialog() {
       setScheduleAt('')
       if (fileInputRef.current) fileInputRef.current.value = ''
       setOpen(false)
-    } catch (err) {
+    } catch {
       // Errors handled by toast.promise
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -189,6 +282,21 @@ export default function AddDownloadDialog() {
                 onChange={(e) => setUrisInput(e.target.value)}
                 className="w-full min-h-[120px] bg-[#111625]/60 border border-[#222533] rounded-xl p-3 text-slate-200 text-xs font-mono focus:ring-1 focus:ring-[#4f46e5] focus:outline-none resize-none placeholder:text-slate-700"
               />
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <div>
+                  <p className="text-[11px] font-semibold text-slate-300">Each line is a separate download</p>
+                  <p className="text-[10px] text-slate-500">
+                    {separateLines
+                      ? 'Lines are queued one by one in order.'
+                      : 'Lines are treated as mirrors for a single download.'}
+                  </p>
+                </div>
+                <Switch
+                  checked={separateLines}
+                  onCheckedChange={setSeparateLines}
+                  className="data-checked:bg-[#4f46e5] data-unchecked:bg-[#222533] cursor-pointer"
+                />
+              </div>
             </TabsContent>
 
             <TabsContent value="torrent" className="space-y-3">
@@ -269,13 +377,11 @@ export default function AddDownloadDialog() {
                   <Clock className="w-3.5 h-3.5" />
                   Schedule for Later
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setScheduleEnabled(!scheduleEnabled)}
-                  className={`relative w-10 h-5 rounded-full transition-colors duration-200 ${scheduleEnabled ? 'bg-[#4f46e5]' : 'bg-[#222533]'}`}
-                >
-                  <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform duration-200 ${scheduleEnabled ? 'translate-x-5' : ''}`} />
-                </button>
+                <Switch
+                  checked={scheduleEnabled}
+                  onCheckedChange={setScheduleEnabled}
+                  className="data-checked:bg-[#4f46e5] data-unchecked:bg-[#222533] cursor-pointer"
+                />
               </div>
               {scheduleEnabled && (
                 <input
@@ -302,9 +408,9 @@ export default function AddDownloadDialog() {
             <Button
               type="submit"
               className="bg-[#4f46e5] hover:bg-[#4338ca] text-white font-semibold text-xs rounded-xl py-5 px-5 shadow-lg shadow-indigo-950/20 hover:shadow-indigo-950/40 cursor-pointer"
-              disabled={addDownloadMutation.isPending || createScheduleMutation.isPending}
+              disabled={isSubmitting || addDownloadMutation.isPending || createScheduleMutation.isPending}
             >
-              {addDownloadMutation.isPending || createScheduleMutation.isPending
+              {isSubmitting || addDownloadMutation.isPending || createScheduleMutation.isPending
                 ? (scheduleEnabled ? 'Scheduling...' : 'Adding task...')
                 : (scheduleEnabled ? 'Schedule Download' : 'Start Download')}
             </Button>

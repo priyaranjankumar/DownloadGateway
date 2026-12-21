@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.schemas.schedules import CreateScheduleRequest, ScheduledDownload
 from app.database import execute_query, fetch_all, fetch_one
 from app.dependencies import get_current_user
+from app.services.roots import validate_download_dir
 
 router = APIRouter(prefix="/schedules", tags=["schedules"])
 
@@ -35,8 +36,18 @@ async def create_scheduled(
             detail="Must provide either uris or torrent data",
         )
 
+    options = dict(req.options or {})
+    if options.get("dir"):
+        try:
+            options["dir"] = validate_download_dir(options["dir"])
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            )
+
     uris_json = json.dumps(req.uris or [])
-    options_json = json.dumps(req.options or {})
+    options_json = json.dumps(options)
 
     row_id = await execute_query(
         """

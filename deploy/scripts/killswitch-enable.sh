@@ -17,40 +17,51 @@ fi
 
 LAN_SUBNET="${LAN_SUBNET:-${DETECTED_SUBNET:-192.168.1.0/24}}"
 
+MARKER="DG_KILLSWITCH"
+CHAIN_IN="DG_KILLSWITCH_IN"
+CHAIN_FWD="DG_KILLSWITCH_FWD"
+CHAIN_OUT="DG_KILLSWITCH_OUT"
+
 echo "[Kill Switch] Enabling..."
 
-# Flush existing rules
-iptables -F
-iptables -X
-
-# Default policy: DROP everything
-iptables -P INPUT DROP
-iptables -P FORWARD DROP
-iptables -P OUTPUT DROP
+# Remove any prior kill-switch jumps/chains without flushing unrelated rules
+for pair in "INPUT:$CHAIN_IN" "FORWARD:$CHAIN_FWD" "OUTPUT:$CHAIN_OUT"; do
+    parent="${pair%%:*}"
+    chain="${pair##*:}"
+    while iptables -D "$parent" -j "$chain" -m comment --comment "$MARKER" 2>/dev/null; do :; done
+    iptables -F "$chain" 2>/dev/null || true
+    iptables -X "$chain" 2>/dev/null || true
+    iptables -N "$chain"
+done
 
 # Allow loopback (required for local services)
-iptables -A INPUT -i lo -j ACCEPT
-iptables -A OUTPUT -o lo -j ACCEPT
-
-# Allow LAN access (web UI, SSH, etc.)
-iptables -A INPUT -s "$LAN_SUBNET" -j ACCEPT
-iptables -A OUTPUT -d "$LAN_SUBNET" -j ACCEPT
-
-# Allow WireGuard UDP handshake to VPN server
-iptables -A OUTPUT -p udp --dport "$WG_PORT" -j ACCEPT
-iptables -A INPUT -p udp --sport "$WG_PORT" -j ACCEPT
-
-# Allow all traffic through VPN tunnel interface
-iptables -A INPUT -i "$WG_IFACE" -j ACCEPT
-iptables -A OUTPUT -o "$WG_IFACE" -j ACCEPT
-
-# Allow DNS only through VPN tunnel
-iptables -A OUTPUT -o "$WG_IFACE" -p udp --dport 53 -j ACCEPT
-iptables -A OUTPUT -o "$WG_IFACE" -p tcp --dport 53 -j ACCEPT
+iptables -A "$CHAIN_IN" -i lo -j ACCEPT -m comment --comment "$MARKER"
+iptables -A "$CHAIN_OUT" -o lo -j ACCEPT -m comment --comment "$MARKER"
 
 # Allow established/related connections
-iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
-iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+iptables -A "$CHAIN_IN" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT -m comment --comment "$MARKER"
+iptables -A "$CHAIN_OUT" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT -m comment --comment "$MARKER"
+
+# Allow LAN access (web UI, SSH, etc.)
+iptables -A "$CHAIN_IN" -s "$LAN_SUBNET" -j ACCEPT -m comment --comment "$MARKER"
+iptables -A "$CHAIN_OUT" -d "$LAN_SUBNET" -j ACCEPT -m comment --comment "$MARKER"
+
+# Allow WireGuard UDP handshake to VPN server
+iptables -A "$CHAIN_OUT" -p udp --dport "$WG_PORT" -j ACCEPT -m comment --comment "$MARKER"
+
+# Allow all traffic through VPN tunnel interface (includes DNS)
+iptables -A "$CHAIN_IN" -i "$WG_IFACE" -j ACCEPT -m comment --comment "$MARKER"
+iptables -A "$CHAIN_OUT" -o "$WG_IFACE" -j ACCEPT -m comment --comment "$MARKER"
+
+# Drop everything else in dedicated kill-switch chains
+iptables -A "$CHAIN_IN" -j DROP -m comment --comment "$MARKER"
+iptables -A "$CHAIN_FWD" -j DROP -m comment --comment "$MARKER"
+iptables -A "$CHAIN_OUT" -j DROP -m comment --comment "$MARKER"
+
+# Jump to kill-switch chains first
+iptables -I INPUT 1 -j "$CHAIN_IN" -m comment --comment "$MARKER"
+iptables -I FORWARD 1 -j "$CHAIN_FWD" -m comment --comment "$MARKER"
+iptables -I OUTPUT 1 -j "$CHAIN_OUT" -m comment --comment "$MARKER"
 
 echo "[Kill Switch] Enabled. All non-VPN traffic is blocked."
 echo "[Kill Switch] LAN subnet: $LAN_SUBNET"

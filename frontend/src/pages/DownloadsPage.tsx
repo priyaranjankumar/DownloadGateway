@@ -3,12 +3,20 @@ import DownloadFilters from '@/components/downloads/DownloadFilters'
 import DownloadTable from '@/components/downloads/DownloadTable'
 import AddDownloadDialog from '@/components/downloads/AddDownloadDialog'
 import { useDownloads, usePauseAll, useResumeAll } from '@/hooks/use-downloads'
+import { useSettings, useUpdateSettings } from '@/hooks/use-settings'
 import { useScheduledDownloads, useCancelSchedule } from '@/hooks/use-schedules'
-import { Clock, X, CheckCircle, AlertCircle, Ban } from 'lucide-react'
+import { errorDetail } from '@/lib/api'
+import { MAX_CONCURRENT_DOWNLOADS, MIN_CONCURRENT_DOWNLOADS } from '@/lib/constants'
+import { Clock, X, CheckCircle, AlertCircle, Ban, Minus, Plus } from 'lucide-react'
 import { toast } from 'sonner'
+
+const MIN_CONCURRENT = MIN_CONCURRENT_DOWNLOADS
+const MAX_CONCURRENT = MAX_CONCURRENT_DOWNLOADS
 
 export default function DownloadsPage() {
   const { data: downloads, isLoading } = useDownloads()
+  const { data: settings, isLoading: settingsLoading } = useSettings()
+  const updateSettingsMutation = useUpdateSettings()
   const pauseAllMutation = usePauseAll()
   const resumeAllMutation = useResumeAll()
 
@@ -17,6 +25,32 @@ export default function DownloadsPage() {
 
   const [activeTab, setActiveTab] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+
+  const allDownloads = downloads || []
+  const activeCount = allDownloads.filter((d) => d.status === 'active').length
+  const waitingCount = allDownloads.filter((d) => d.status === 'waiting').length
+  const queueItems = allDownloads.filter((d) => d.status === 'waiting' || d.status === 'paused')
+  const maxConcurrent = settings?.max_concurrent_downloads ?? null
+  const hasFreeSlot = maxConcurrent !== null ? activeCount < maxConcurrent : undefined
+  const overLimit = maxConcurrent !== null && activeCount > maxConcurrent
+
+  const handleAdjustLimit = (delta: number) => {
+    if (maxConcurrent === null || updateSettingsMutation.isPending) return
+    const next = Math.min(MAX_CONCURRENT, Math.max(MIN_CONCURRENT, maxConcurrent + delta))
+    if (next === maxConcurrent) return
+
+    toast.promise(
+      updateSettingsMutation.mutateAsync({ max_concurrent_downloads: next }),
+      {
+        loading: `Updating max concurrent to ${next}...`,
+        success:
+          activeCount > next
+            ? `Limit set to ${next} (running tasks will finish first)`
+            : `Max concurrent downloads set to ${next}`,
+        error: (err) => `Failed to update limit: ${errorDetail(err)}`,
+      }
+    )
+  }
 
   const handleCancelSchedule = (id: number) => {
     toast.promise(cancelScheduleMutation.mutateAsync(id), {
@@ -35,10 +69,11 @@ export default function DownloadsPage() {
   }
 
   // Filter & Search logic
-  const filteredDownloads = (downloads || []).filter((d) => {
+  const filteredDownloads = allDownloads.filter((d) => {
     // 1. Tab filter
     if (activeTab === 'active' && d.status !== 'active') return false
     if (activeTab === 'waiting' && d.status !== 'waiting') return false
+    if (activeTab === 'paused' && d.status !== 'paused') return false
     if (activeTab === 'completed' && d.status !== 'complete') return false
     if (activeTab === 'failed' && d.status !== 'error') return false
 
@@ -56,12 +91,54 @@ export default function DownloadsPage() {
   return (
     <div className="space-y-6">
       {/* Top Header bar with Add dialog */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-white tracking-wide">Downloads Manager</h1>
           <p className="text-xs text-slate-500">Monitor, pause, and control your download queue.</p>
         </div>
-        <AddDownloadDialog />
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl border text-xs ${
+              overLimit
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                : 'bg-[#111625]/60 border-[#222533] text-slate-300'
+            }`}
+            title={
+              overLimit
+                ? 'Active downloads exceed the new limit; running tasks will finish before queued items start.'
+                : maxConcurrent === null && !settingsLoading
+                  ? 'Concurrency limit unavailable while aria2 is unreachable'
+                  : 'Concurrent download slots (extra tasks wait in queue)'
+            }
+          >
+            <span className="font-mono font-semibold whitespace-nowrap">
+              Active: {activeCount} / {maxConcurrent ?? '—'}
+              <span className="mx-1.5 text-slate-600">·</span>
+              Queued: {waitingCount}
+            </span>
+            <div className="flex items-center gap-1 border-l border-[#222533] pl-2">
+              <button
+                type="button"
+                onClick={() => handleAdjustLimit(-1)}
+                disabled={maxConcurrent === null || maxConcurrent <= MIN_CONCURRENT || updateSettingsMutation.isPending}
+                aria-label="Decrease max concurrent downloads"
+                className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-[#1a1f2e] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAdjustLimit(1)}
+                disabled={maxConcurrent === null || maxConcurrent >= MAX_CONCURRENT || updateSettingsMutation.isPending}
+                aria-label="Increase max concurrent downloads"
+                className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-[#1a1f2e] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          <AddDownloadDialog activeCount={activeCount} maxConcurrent={maxConcurrent} />
+        </div>
       </div>
 
       {/* Filter tab bar */}
@@ -81,7 +158,11 @@ export default function DownloadsPage() {
           <p className="mt-4 text-slate-500 text-xs font-semibold">Syncing queue with aria2...</p>
         </div>
       ) : (
-        <DownloadTable downloads={filteredDownloads} />
+        <DownloadTable
+          downloads={filteredDownloads}
+          queueItems={queueItems}
+          hasFreeSlot={hasFreeSlot}
+        />
       )}
 
       {/* Scheduled Downloads Section */}

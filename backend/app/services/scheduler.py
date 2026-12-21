@@ -11,6 +11,7 @@ import structlog
 
 from app.database import execute_query, fetch_all
 from app.services.aria2 import Aria2Client
+from app.services.roots import validate_download_dir
 
 log = structlog.get_logger(__name__)
 
@@ -68,6 +69,8 @@ class SchedulerService:
         try:
             uris = json.loads(row["uris"]) if row["uris"] else []
             options = json.loads(row["options"]) if row["options"] else {}
+            if options.get("dir"):
+                options["dir"] = validate_download_dir(options["dir"])
 
             if row["torrent_b64"]:
                 gid = await self._aria2.add_torrent(row["torrent_b64"], options)

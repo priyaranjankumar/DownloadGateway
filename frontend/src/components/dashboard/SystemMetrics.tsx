@@ -140,6 +140,41 @@ export default function SystemMetrics() {
         ))}
       </div>
 
+      {/* Per-mount disk breakdown when multiple roots are configured */}
+      {stats?.disks && stats.disks.length > 1 && (
+        <Card>
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <HardDrive className="w-3.5 h-3.5 text-emerald-400" />
+              <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'oklch(0.48 0.04 255)' }}>
+                Configured Mounts
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {stats.disks.map((d) => {
+                const pct = Math.min(d.percent, 100)
+                return (
+                  <div key={d.path} className="space-y-1.5 bg-[#111625]/40 border border-[#222533]/40 rounded-xl p-3">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-mono font-semibold text-slate-200 truncate" title={d.path}>
+                        {d.path}
+                      </span>
+                      <span className="font-mono font-bold text-slate-400 whitespace-nowrap">
+                        {pct.toFixed(0)}%
+                      </span>
+                    </div>
+                    <Progress value={pct} className="h-1.5 progress-green" />
+                    <p className="text-[10px] font-mono text-slate-500">
+                      {formatBytes(d.used, 1)} / {formatBytes(d.total, 0)}
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Extra info strip: Uptime · CPU Temp · Load Avg */}
       <Card>
         <CardContent className="p-0">
