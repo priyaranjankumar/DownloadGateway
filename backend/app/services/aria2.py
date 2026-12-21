@@ -356,7 +356,7 @@ class Aria2EventListener:
             try:
                 await cb(short_name, event_data)
             except Exception:
-                log.error("aria2_event_callback_error", event=short_name, exc_info=True)
+                log.error("aria2_event_callback_error", aria2_event=short_name, exc_info=True)
 
     def start(self) -> None:
         """Start listening in the background."""

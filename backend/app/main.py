@@ -64,7 +64,7 @@ _metrics_history: MetricsHistoryService | None = None
 async def on_aria2_event(event_type: str, event_data: dict[str, Any]) -> None:
     """Callback triggered by aria2 WebSocket notifications."""
     gid = event_data.get("gid", "")
-    log.info("aria2_event_received", event=event_type, gid=gid)
+    log.info("aria2_event_received", aria2_event=event_type, gid=gid)
 
     ws_type = _ARIA2_EVENT_MAP.get(
         event_type, f"download:{event_type.replace('onDownload', '').lower()}"
@@ -229,7 +229,7 @@ async def lifespan(app: FastAPI):
     app.state.bw_scheduler = bw_scheduler
 
     metrics_history = MetricsHistoryService()
-    metrics_history.start(aria2, system.system_service)
+    metrics_history.start(aria2, system.system_service, ws_manager=manager)
     app.state.metrics_history = metrics_history
     _metrics_history = metrics_history
 

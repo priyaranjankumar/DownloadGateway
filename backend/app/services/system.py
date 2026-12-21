@@ -21,6 +21,11 @@ class SystemService:
         # Cache the previous network counter snapshot so we can derive speed.
         self._prev_net: psutil._common.snetio | None = None
         self._prev_net_time: float = 0.0
+        # Prime psutil's non-blocking CPU percent baseline.
+        try:
+            psutil.cpu_percent(interval=None)
+        except Exception:
+            pass
 
     @staticmethod
     def _collect_disks() -> tuple[psutil._common.sdiskusage, list[DiskInfo]]:
@@ -57,8 +62,8 @@ class SystemService:
 
     def get_stats(self) -> SystemStats:
         """Return a point-in-time system snapshot."""
-        # CPU
-        cpu_percent = psutil.cpu_percent(interval=0.1)
+        # CPU (non-blocking delta since previous call)
+        cpu_percent = psutil.cpu_percent(interval=None)
         cpu_count = psutil.cpu_count(logical=True) or 1
 
         # RAM

@@ -68,11 +68,15 @@ def setup_logging() -> None:
         cache_logger_on_first_use=True,
     )
 
+    formatter_processors: list[structlog.types.Processor] = [
+        structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+    ]
+    if not settings.debug:
+        formatter_processors.append(structlog.processors.format_exc_info)
+    formatter_processors.append(renderer)
+
     formatter = structlog.stdlib.ProcessorFormatter(
-        processors=[
-            structlog.stdlib.ProcessorFormatter.remove_processors_meta,
-            renderer,
-        ],
+        processors=formatter_processors,
         foreign_pre_chain=shared_processors,
     )
 
