@@ -349,7 +349,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     } catch {
       updateStatus(false, 'Offline');
-      showMessage('Cannot reach Download Gateway server.', 'error');
+      let hasPerm = true;
+      try {
+        const parsed = new URL(gatewayUrl);
+        const pattern = `${parsed.protocol}//${parsed.hostname}/*`;
+        hasPerm = await chrome.permissions.contains({ origins: [pattern] });
+      } catch {
+        hasPerm = true;
+      }
+      if (!hasPerm) {
+        showMessage('Server host access not granted. Open Settings and click Test Connection.', 'error');
+        setupPrompt.hidden = false;
+      } else {
+        showMessage('Cannot reach Download Gateway server.', 'error');
+      }
     }
   }
 

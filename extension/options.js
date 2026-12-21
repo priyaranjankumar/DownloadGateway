@@ -94,6 +94,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       showMessage('Enter Gateway URL and API Token first.', 'error');
       return;
     }
+    const originPattern = toOriginPattern(url);
+    if (!originPattern) {
+      showMessage('Invalid Gateway URL.', 'error');
+      return;
+    }
+    const granted = await chrome.permissions.request({ origins: [originPattern] }).catch(() => false);
+    if (!granted) {
+      showMessage(`Access to ${originPattern} was denied.`, 'error');
+      return;
+    }
     loadDirsBtn.disabled = true;
     try {
       const res = await fetch(`${url}/api/files/dirs`, {
@@ -145,6 +155,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    // Request host permission synchronously within the click/submit gesture (no await before it).
+    const originPattern = toOriginPattern(url);
+    const granted = originPattern
+      ? await chrome.permissions.request({ origins: [originPattern] }).catch(() => false)
+      : false;
+
     gatewayUrlInput.value = url;
     await chrome.storage.sync.set({
       gatewayUrl: url,
@@ -158,8 +174,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       accentColor,
     });
 
-    showMessage('Settings saved!', 'success');
-    setTimeout(() => showMessage('', ''), 3000);
+    if (granted) {
+      showMessage('Settings saved and host access granted!', 'success');
+    } else {
+      showMessage('Settings saved, but access to this server host was not granted. Click Test Connection to allow it.', 'info');
+    }
+    setTimeout(() => showMessage('', ''), 4000);
   });
 
   testBtn.addEventListener('click', async () => {
@@ -169,6 +189,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!url || !token) {
       showMessage('Enter a valid http(s) Gateway URL and API Token.', 'error');
       setConnPill('Not configured', 'err');
+      return;
+    }
+
+    // Request permission immediately in the user gesture turn (before any await).
+    const originPattern = toOriginPattern(url);
+    if (!originPattern) {
+      showMessage('Invalid Gateway URL.', 'error');
+      setConnPill('Invalid URL', 'err');
+      return;
+    }
+    const granted = await chrome.permissions.request({ origins: [originPattern] }).catch(() => false);
+    if (!granted) {
+      showMessage(`Access to ${originPattern} was denied.`, 'error');
+      setConnPill('Permission denied', 'err');
       return;
     }
 
@@ -218,7 +252,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function normalizeUrl(raw) {
     const trimmed = String(raw || '').trim().replace(/\/+$/, '');
-    return /^https?:\/\//i.test(trimmed) ? trimmed : '';
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+      return trimmed;
+    } catch {
+      return '';
+    }
+  }
+
+  function toOriginPattern(rawUrl) {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+      // Chrome match patterns omit port numbers; hostname/* covers all ports on that host.
+      return `${parsed.protocol}//${parsed.hostname}/*`;
+    } catch {
+      return '';
+    }
   }
 
   function setConnPill(text, state) {
