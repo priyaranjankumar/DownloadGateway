@@ -28,7 +28,7 @@ def _mock_session(status: int = 200):
 class MediaRefreshTests(unittest.IsolatedAsyncioTestCase):
     def test_resolve_media_server_type(self) -> None:
         self.assertEqual(
-            _resolve_media_server_type("http://192.0.2.10:32400/library/sections/1/refresh", "auto"),
+            _resolve_media_server_type("http://192.0.2.100:32400/library/sections/1/refresh", "auto"),
             "plex",
         )
         self.assertEqual(
@@ -48,7 +48,7 @@ class MediaRefreshTests(unittest.IsolatedAsyncioTestCase):
             "plex",
         )
         self.assertEqual(
-            _resolve_media_server_type("http://192.0.2.10:32400/custom", "jellyfin"),
+            _resolve_media_server_type("http://192.0.2.100:32400/custom", "jellyfin"),
             "jellyfin",
         )
 
@@ -65,7 +65,7 @@ class MediaRefreshTests(unittest.IsolatedAsyncioTestCase):
         session = _mock_session(200)
         with patch("app.services.notifications.aiohttp.ClientSession", return_value=session):
             ok = await trigger_media_refresh(
-                "http://192.0.2.10:32400/library/sections/1/refresh",
+                "http://192.0.2.100:32400/library/sections/1/refresh",
                 server_type="auto",
                 token="plex-secret",
             )
@@ -73,14 +73,14 @@ class MediaRefreshTests(unittest.IsolatedAsyncioTestCase):
         session.request.assert_called_once()
         args, kwargs = session.request.call_args
         self.assertEqual(args[0], "GET")
-        self.assertEqual(args[1], "http://192.0.2.10:32400/library/sections/1/refresh")
+        self.assertEqual(args[1], "http://192.0.2.100:32400/library/sections/1/refresh")
         self.assertEqual(kwargs["headers"], {"X-Plex-Token": "plex-secret"})
 
     async def test_plex_does_not_duplicate_query_token(self) -> None:
         session = _mock_session(200)
         with patch("app.services.notifications.aiohttp.ClientSession", return_value=session):
             ok = await trigger_media_refresh(
-                "http://192.0.2.10:32400/library/sections/1/refresh?X-Plex-Token=inline",
+                "http://192.0.2.100:32400/library/sections/1/refresh?X-Plex-Token=inline",
                 server_type="plex",
                 token="plex-secret",
             )
@@ -105,7 +105,7 @@ class MediaRefreshTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_reads_media_server_config_from_db(self) -> None:
         rows = [
-            {"key": "jellyfin_webhook_url", "value": "http://192.0.2.10:32400/library/sections/3/refresh"},
+            {"key": "jellyfin_webhook_url", "value": "http://192.0.2.100:32400/library/sections/3/refresh"},
             {"key": "media_server_type", "value": "plex"},
             {"key": "media_server_token", "value": "db-plex-token"},
         ]

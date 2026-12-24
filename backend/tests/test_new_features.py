@@ -477,6 +477,62 @@ class NewFeaturesTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("supersecret", ev["event"])
         self.assertIn("token=[REDACTED]", ev["event"])
 
+        # Sensitive kwargs are masked recursively without crashing on non-strings or cycles
+        nested_payload = {
+            "password": "pw",
+            "api_key": 12345,
+            "url": "http://192.0.2.10:32400/refresh?X-Plex-Token=plextok",
+            "safe": "ok",
+            "empty_token": None,
+        }
+        cyclic: dict = {"webhook_token": "wh-tok"}
+        cyclic["self"] = cyclic
+        kw_ev = redact_query_tokens(
+            None,
+            "info",
+            {
+                "event": "auth_check",
+                "token": "raw-jwt",
+                "access_token": "acc-tok",
+                "secret": "sec",
+                "authorization": "Bearer abc",
+                "rpc_secret": "rpc-sec",
+                "media_server_token": "ms-tok",
+                "private_key": "priv-key",
+                "count": 7,
+                "media_server_token_set": True,
+                "nested": nested_payload,
+                "items": [{"token": "item-tok"}, "https://example.com?access_token=qtok", 42],
+                "pair": ({"secret": "tuple-sec"}, None),
+                "cyclic": cyclic,
+                "obj": object(),
+            },
+        )
+        for key in (
+            "token",
+            "access_token",
+            "secret",
+            "authorization",
+            "rpc_secret",
+            "media_server_token",
+            "private_key",
+        ):
+            self.assertEqual(kw_ev[key], "[REDACTED]")
+        self.assertEqual(kw_ev["count"], 7)
+        self.assertTrue(kw_ev["media_server_token_set"])
+        self.assertEqual(kw_ev["nested"]["password"], "[REDACTED]")
+        self.assertEqual(kw_ev["nested"]["api_key"], "[REDACTED]")
+        self.assertEqual(kw_ev["nested"]["url"], "http://192.0.2.10:32400/refresh?X-Plex-Token=[REDACTED]")
+        self.assertEqual(kw_ev["nested"]["safe"], "ok")
+        self.assertEqual(kw_ev["items"][0]["token"], "[REDACTED]")
+        self.assertEqual(kw_ev["items"][1], "https://example.com?access_token=[REDACTED]")
+        self.assertEqual(kw_ev["items"][2], 42)
+        self.assertEqual(kw_ev["pair"][0]["secret"], "[REDACTED]")
+        self.assertEqual(kw_ev["cyclic"]["webhook_token"], "[REDACTED]")
+        self.assertEqual(kw_ev["cyclic"]["self"], "[CIRCULAR]")
+        # Original nested dict must not be mutated
+        self.assertEqual(nested_payload["password"], "pw")
+
         filt = QuietPollingFilter()
         noisy = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '10.0.0.1 - "GET /api/vpn HTTP/1.1" 200', (), None)
         err = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '10.0.0.1 - "GET /api/vpn HTTP/1.1" 500', (), None)

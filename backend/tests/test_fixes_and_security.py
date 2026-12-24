@@ -334,3 +334,32 @@ class AuditFixesTests(unittest.IsolatedAsyncioTestCase):
             await LogStreamer._follow_journal("system", "wg-quick@wg0", AsyncMock())
         proc.terminate.assert_called_once()
         proc.wait.assert_awaited_once()
+
+    async def test_lifespan_refuses_default_or_empty_secret_key(self):
+        old_key = app_config.secret_key
+        old_debug = app_config.debug
+        try:
+            app_config.debug = False
+            for bad_key in ("CHANGE-ME-ON-FIRST-RUN", "", "   "):
+                app_config.secret_key = bad_key
+                with patch("app.main.init_db", AsyncMock()) as mock_init:
+                    with self.assertRaises(RuntimeError):
+                        async with app_main.lifespan(app_main.create_app()):
+                            pass
+                    mock_init.assert_not_awaited()
+
+            # Debug mode warns instead of raising the secret_key guard
+            app_config.debug = True
+            app_config.secret_key = "CHANGE-ME-ON-FIRST-RUN"
+            with patch("app.main.log.warning") as mock_warn, \
+                 patch("app.main.init_db", AsyncMock(side_effect=RuntimeError("stop-after-guard"))):
+                with self.assertRaisesRegex(RuntimeError, "stop-after-guard"):
+                    async with app_main.lifespan(app_main.create_app()):
+                        pass
+                mock_warn.assert_any_call(
+                    "insecure_default_secret_key",
+                    hint="Set DG_SECRET_KEY to a strong random value outside debug mode.",
+                )
+        finally:
+            app_config.secret_key = old_key
+            app_config.debug = old_debug

@@ -2,27 +2,98 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 import re
 import sys
+from typing import Any
 
 import structlog
 
 from app.config import settings
 
-_TOKEN_QUERY_RE = re.compile(r"([?&](?:token|access_token)=)[^&\s\"']+", re.IGNORECASE)
+_TOKEN_QUERY_RE = re.compile(
+    r"([?&](?:token|access_token|x-plex-token|x-emby-token|api_key)=)[^&\s\"']+",
+    re.IGNORECASE,
+)
+_SENSITIVE_KEYS: frozenset[str] = frozenset(
+    {
+        "token",
+        "access_token",
+        "secret",
+        "secret_key",
+        "password",
+        "authorization",
+        "api_key",
+        "rpc_secret",
+        "aria2_rpc_secret",
+        "webhook_token",
+        "media_server_token",
+        "private_key",
+        "wg_private_key",
+        "x-plex-token",
+        "x-emby-token",
+    }
+)
+_MAX_REDACT_DEPTH = 16
 _NOISY_POLL_RE = re.compile(
     r'"GET /api/(?:downloads/stats|system|vpn|vpn/killswitch|health)(?:\?[^"]*)? HTTP/[^"]+"\s+200\b'
 )
 
 
+def _redact_value(value: Any, seen: set[int], depth: int) -> Any:
+    """Recursively mask sensitive keys and URL query tokens without mutating inputs."""
+    if isinstance(value, str):
+        return _TOKEN_QUERY_RE.sub(r"\1[REDACTED]", value)
+    if depth >= _MAX_REDACT_DEPTH:
+        return value
+    if isinstance(value, Mapping):
+        obj_id = id(value)
+        if obj_id in seen:
+            return "[CIRCULAR]"
+        seen.add(obj_id)
+        try:
+            redacted: dict[Any, Any] = {}
+            for key, item in value.items():
+                if isinstance(key, str) and key.lower() in _SENSITIVE_KEYS and item is not None:
+                    redacted[key] = "[REDACTED]"
+                else:
+                    redacted[key] = _redact_value(item, seen, depth + 1)
+            return redacted
+        finally:
+            seen.remove(obj_id)
+    if isinstance(value, list):
+        obj_id = id(value)
+        if obj_id in seen:
+            return "[CIRCULAR]"
+        seen.add(obj_id)
+        try:
+            return [_redact_value(item, seen, depth + 1) for item in value]
+        finally:
+            seen.remove(obj_id)
+    if type(value) is tuple:
+        obj_id = id(value)
+        if obj_id in seen:
+            return "[CIRCULAR]"
+        seen.add(obj_id)
+        try:
+            return tuple(_redact_value(item, seen, depth + 1) for item in value)
+        finally:
+            seen.remove(obj_id)
+    return value
+
+
 def redact_query_tokens(
     _logger: object, _method_name: str, event_dict: structlog.types.EventDict
 ) -> structlog.types.EventDict:
-    """Mask bearer/JWT query parameters (e.g. WebSocket ``?token=...``) in logs."""
-    event = event_dict.get("event")
-    if isinstance(event, str):
-        event_dict["event"] = _TOKEN_QUERY_RE.sub(r"\1[REDACTED]", event)
+    """Mask bearer/JWT query parameters and sensitive kwargs recursively in logs."""
+    seen: set[int] = {id(event_dict)}
+    for key in list(event_dict.keys()):
+        value = event_dict[key]
+        if isinstance(key, str) and key.lower() in _SENSITIVE_KEYS and value is not None:
+            event_dict[key] = "[REDACTED]"
+        else:
+            event_dict[key] = _redact_value(value, seen, 1)
     return event_dict
 
 

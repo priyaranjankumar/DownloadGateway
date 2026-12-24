@@ -85,7 +85,17 @@ echo "=== [5/10] Installing backend ==="
 mkdir -p "$INSTALL_DIR/backend"
 # Clean up any nested backend folder from previous installation runs
 rm -rf "$INSTALL_DIR/backend/backend"
-cp -r "$PROJECT_DIR/backend/." "$INSTALL_DIR/backend/"
+cp_excludes=(
+    --exclude='.venv'
+    --exclude='data'
+    --exclude='__pycache__'
+    --exclude='.env'
+    --exclude='scratch'
+    --exclude='tests'
+    --exclude='reset_db.py'
+    --exclude='.pytest_cache'
+)
+rsync -a "${cp_excludes[@]}" "$PROJECT_DIR/backend/" "$INSTALL_DIR/backend/"
 
 cd "$INSTALL_DIR/backend"
 python3 -m venv .venv

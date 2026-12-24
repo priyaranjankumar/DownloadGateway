@@ -109,10 +109,22 @@ ok "Frontend built and staged"
 # --- Step 4: Stage & install backend dependencies while old service stays up ---
 header "Preparing backend"
 mkdir -p "$INSTALL_DIR/backend"
-rm -rf "$INSTALL_DIR/backend/backend"
+rm -rf "$INSTALL_DIR/backend/backend" \
+    "$INSTALL_DIR/backend/scratch" \
+    "$INSTALL_DIR/backend/tests" \
+    "$INSTALL_DIR/backend/reset_db.py" \
+    "$INSTALL_DIR/backend/.pytest_cache"
 
-# Preserve .venv, data, .env — sync source code
-rsync -a --delete --exclude='.venv' --exclude='data' --exclude='__pycache__' --exclude='.env' \
+# Preserve .venv, data, .env — sync source code and exclude dev/test artifacts
+rsync -a --delete \
+    --exclude='.venv' \
+    --exclude='data' \
+    --exclude='__pycache__' \
+    --exclude='.env' \
+    --exclude='scratch' \
+    --exclude='tests' \
+    --exclude='reset_db.py' \
+    --exclude='.pytest_cache' \
     "$SOURCE_DIR/backend/" "$INSTALL_DIR/backend/"
 
 cd "$INSTALL_DIR/backend"

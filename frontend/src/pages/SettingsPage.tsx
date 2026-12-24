@@ -743,7 +743,7 @@ export default function SettingsPage() {
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSettings({ ...settings, jellyfin_webhook_url: e.target.value })}
                         placeholder={
                           settings.media_server_type === 'plex'
-                            ? 'http://192.0.2.10:32400/library/sections/1/refresh'
+                            ? 'http://plex.example.com:32400/library/sections/1/refresh'
                             : 'http://jellyfin.local:8096/Library/Refresh'
                         }
                         className="bg-muted border-border text-foreground rounded-xl focus:ring-primary"

@@ -1,20 +1,89 @@
 # Sudoers configuration for the Download Gateway
 # Place this file at /etc/sudoers.d/gateway
 # Permissions: chmod 440 /etc/sudoers.d/gateway
+#
+# NOTE: Rules below assume the default DG_WIREGUARD_INTERFACE=wg0 (matching
+# vpn-killswitch.service and log_streamer.py). Update wg0 entries if changed.
+# Residual hardening note: iptables -s/-d/--dport still use wildcards because
+# LAN CIDR and WG port are resolved at runtime; moving VPN/killswitch actions
+# behind a root-owned helper script is recommended to eliminate those wildcards
+# and prevent direct /etc/wireguard edits by gateway from running wg-quick hooks.
 
-# Allow the gateway user to manage WireGuard VPN
-gateway ALL=(root) NOPASSWD: /usr/bin/wg-quick up *
-gateway ALL=(root) NOPASSWD: /usr/bin/wg-quick down *
-gateway ALL=(root) NOPASSWD: /usr/bin/wg show *
+# Allow the gateway user to manage the configured WireGuard interface
+gateway ALL=(root) NOPASSWD: /usr/bin/wg-quick up wg0, \
+    /usr/bin/wg-quick down wg0, \
+    /usr/bin/wg show wg0, \
+    /usr/bin/wg show interfaces
 
-# Allow the gateway user to manage iptables (for kill switch)
-gateway ALL=(root) NOPASSWD: /usr/sbin/iptables *
-gateway ALL=(root) NOPASSWD: /usr/sbin/iptables-save
-gateway ALL=(root) NOPASSWD: /usr/sbin/ip6tables *
+# Allow the gateway user to manage only dedicated DG_KILLSWITCH_* chains (IPv4)
+gateway ALL=(root) NOPASSWD: /usr/sbin/iptables-save "", \
+    /usr/sbin/iptables -N DG_KILLSWITCH_IN, \
+    /usr/sbin/iptables -N DG_KILLSWITCH_FWD, \
+    /usr/sbin/iptables -N DG_KILLSWITCH_OUT, \
+    /usr/sbin/iptables -F DG_KILLSWITCH_IN, \
+    /usr/sbin/iptables -F DG_KILLSWITCH_FWD, \
+    /usr/sbin/iptables -F DG_KILLSWITCH_OUT, \
+    /usr/sbin/iptables -X DG_KILLSWITCH_IN, \
+    /usr/sbin/iptables -X DG_KILLSWITCH_FWD, \
+    /usr/sbin/iptables -X DG_KILLSWITCH_OUT, \
+    /usr/sbin/iptables -I INPUT 1 -j DG_KILLSWITCH_IN -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -I FORWARD 1 -j DG_KILLSWITCH_FWD -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -I OUTPUT 1 -j DG_KILLSWITCH_OUT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -D INPUT -j DG_KILLSWITCH_IN -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -D FORWARD -j DG_KILLSWITCH_FWD -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -D OUTPUT -j DG_KILLSWITCH_OUT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_IN -i lo -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_OUT -o lo -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_IN -m conntrack --ctstate ESTABLISHED\,RELATED -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_OUT -m conntrack --ctstate ESTABLISHED\,RELATED -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_IN -s * -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_OUT -d * -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_OUT -p udp --dport * -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_IN -i wg0 -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_OUT -o wg0 -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_IN -j DROP -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_FWD -j DROP -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/iptables -A DG_KILLSWITCH_OUT -j DROP -m comment --comment DG_KILLSWITCH
 
-# Allow DNS management
-gateway ALL=(root) NOPASSWD: /usr/sbin/resolvconf *
-gateway ALL=(root) NOPASSWD: /usr/bin/resolvectl *
+# Allow the gateway user to manage only dedicated DG_KILLSWITCH_* chains (IPv6)
+gateway ALL=(root) NOPASSWD: /usr/sbin/ip6tables -N DG_KILLSWITCH_IN, \
+    /usr/sbin/ip6tables -N DG_KILLSWITCH_FWD, \
+    /usr/sbin/ip6tables -N DG_KILLSWITCH_OUT, \
+    /usr/sbin/ip6tables -F DG_KILLSWITCH_IN, \
+    /usr/sbin/ip6tables -F DG_KILLSWITCH_FWD, \
+    /usr/sbin/ip6tables -F DG_KILLSWITCH_OUT, \
+    /usr/sbin/ip6tables -X DG_KILLSWITCH_IN, \
+    /usr/sbin/ip6tables -X DG_KILLSWITCH_FWD, \
+    /usr/sbin/ip6tables -X DG_KILLSWITCH_OUT, \
+    /usr/sbin/ip6tables -I INPUT 1 -j DG_KILLSWITCH_IN -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -I FORWARD 1 -j DG_KILLSWITCH_FWD -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -I OUTPUT 1 -j DG_KILLSWITCH_OUT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -D INPUT -j DG_KILLSWITCH_IN -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -D FORWARD -j DG_KILLSWITCH_FWD -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -D OUTPUT -j DG_KILLSWITCH_OUT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -A DG_KILLSWITCH_IN -i lo -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -A DG_KILLSWITCH_OUT -o lo -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -A DG_KILLSWITCH_IN -m conntrack --ctstate ESTABLISHED\,RELATED -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -A DG_KILLSWITCH_OUT -m conntrack --ctstate ESTABLISHED\,RELATED -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -A DG_KILLSWITCH_IN -i wg0 -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -A DG_KILLSWITCH_OUT -o wg0 -j ACCEPT -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -A DG_KILLSWITCH_IN -j DROP -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -A DG_KILLSWITCH_FWD -j DROP -m comment --comment DG_KILLSWITCH, \
+    /usr/sbin/ip6tables -A DG_KILLSWITCH_OUT -j DROP -m comment --comment DG_KILLSWITCH
 
-# Allow reading system and service logs via journalctl
-gateway ALL=(root) NOPASSWD: /usr/bin/journalctl *
+# Allow reading and following system/service logs via journalctl (1-1000 lines)
+gateway ALL=(root) NOPASSWD: /usr/bin/journalctl --no-pager -n [0-9] --output short-iso, \
+    /usr/bin/journalctl --no-pager -n [0-9][0-9] --output short-iso, \
+    /usr/bin/journalctl --no-pager -n [0-9][0-9][0-9] --output short-iso, \
+    /usr/bin/journalctl --no-pager -n 1000 --output short-iso, \
+    /usr/bin/journalctl --no-pager -n [0-9] --output short-iso -u download-gateway-backend, \
+    /usr/bin/journalctl --no-pager -n [0-9][0-9] --output short-iso -u download-gateway-backend, \
+    /usr/bin/journalctl --no-pager -n [0-9][0-9][0-9] --output short-iso -u download-gateway-backend, \
+    /usr/bin/journalctl --no-pager -n 1000 --output short-iso -u download-gateway-backend, \
+    /usr/bin/journalctl --no-pager -n [0-9] --output short-iso -u wg-quick@wg0, \
+    /usr/bin/journalctl --no-pager -n [0-9][0-9] --output short-iso -u wg-quick@wg0, \
+    /usr/bin/journalctl --no-pager -n [0-9][0-9][0-9] --output short-iso -u wg-quick@wg0, \
+    /usr/bin/journalctl --no-pager -n 1000 --output short-iso -u wg-quick@wg0, \
+    /usr/bin/journalctl --no-pager -f --output short-iso, \
+    /usr/bin/journalctl --no-pager -f --output short-iso -u download-gateway-backend, \
+    /usr/bin/journalctl --no-pager -f --output short-iso -u wg-quick@wg0

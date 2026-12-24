@@ -182,11 +182,21 @@ async def lifespan(app: FastAPI):
     global _aria2_client, _metrics_history
     log.info("application_startup_init")
 
-    if settings.secret_key == "CHANGE-ME-ON-FIRST-RUN":
-        log.warning(
-            "insecure_default_secret_key",
-            hint="Set DG_SECRET_KEY to a strong random value in production.",
-        )
+    if settings.secret_key.strip() in ("", "CHANGE-ME-ON-FIRST-RUN"):
+        if settings.debug:
+            log.warning(
+                "insecure_default_secret_key",
+                hint="Set DG_SECRET_KEY to a strong random value outside debug mode.",
+            )
+        else:
+            log.error(
+                "insecure_default_secret_key",
+                hint="Set DG_SECRET_KEY to a strong random value before starting.",
+            )
+            raise RuntimeError(
+                "Refusing to start with default or empty DG_SECRET_KEY. "
+                "Set DG_SECRET_KEY to a strong random value (or DG_DEBUG=true for local development)."
+            )
 
     # 1. Initialize DB
     await init_db()
