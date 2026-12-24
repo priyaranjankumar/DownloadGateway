@@ -103,8 +103,11 @@ echo ""
 echo "=== [6/10] Building frontend ==="
 
 cd "$PROJECT_DIR/frontend"
-rm -rf node_modules package-lock.json
-npm install
+if [[ -f package-lock.json ]]; then
+    npm ci --no-audit --no-fund
+else
+    npm install --no-audit --no-fund
+fi
 npm run build
 
 # Copy built frontend to serve directory

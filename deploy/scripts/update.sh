@@ -8,6 +8,8 @@ set -euo pipefail
 
 INSTALL_DIR="/opt/download-gateway"
 CONFIG_FILE="/etc/download-gateway/config.env"
+BACKUP_DIR="/var/backups/download-gateway"
+MAX_BACKUPS=10
 SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -22,6 +24,11 @@ header() { echo -e "\n${CYAN}▸ $1${RESET}"; }
 ok()     { echo -e "  ${GREEN}✓${RESET} $1"; }
 warn()   { echo -e "  ${YELLOW}⚠${RESET} $1"; }
 fail()   { echo -e "  ${RED}✗${RESET} $1"; }
+
+cleanup_staging() {
+    rm -rf "$INSTALL_DIR/frontend.new" "$INSTALL_DIR/frontend.old"
+}
+trap cleanup_staging EXIT
 
 echo ""
 echo -e "${CYAN}============================================${RESET}"
@@ -41,8 +48,38 @@ if [[ ! -f "$CONFIG_FILE" ]]; then
     exit 1
 fi
 
-# --- Step 1: Pull latest code ---
+# --- Step 1: Backup SQLite database ---
+header "Backing up database"
+DB_FILE=$(grep -E '^DG_DATABASE_PATH=' "$CONFIG_FILE" | tail -n1 | cut -d= -f2- | tr -d '[:space:]"' || true)
+DB_FILE="${DB_FILE:-/opt/download-gateway/data/gateway.db}"
+if [[ -f "$DB_FILE" ]]; then
+    mkdir -p "$BACKUP_DIR"
+    chmod 700 "$BACKUP_DIR"
+    BACKUP_FILE="$BACKUP_DIR/gateway.db.bak-$(date +%Y%m%d%H%M%S)"
+    if command -v sqlite3 >/dev/null 2>&1; then
+        sqlite3 "$DB_FILE" ".backup '$BACKUP_FILE'"
+    elif [[ -x "$INSTALL_DIR/backend/.venv/bin/python" ]]; then
+        "$INSTALL_DIR/backend/.venv/bin/python" -c 'import sqlite3, sys; src=sqlite3.connect(sys.argv[1]); dst=sqlite3.connect(sys.argv[2]); src.backup(dst); dst.close(); src.close()' "$DB_FILE" "$BACKUP_FILE"
+    else
+        cp -p "$DB_FILE" "$BACKUP_FILE"
+    fi
+    chmod 600 "$BACKUP_FILE"
+    ok "Database backup saved to $BACKUP_FILE"
+
+    mapfile -t OLD_BACKUPS < <(ls -1t "$BACKUP_DIR"/gateway.db.bak-* 2>/dev/null | tail -n +$((MAX_BACKUPS + 1)) || true)
+    if [[ ${#OLD_BACKUPS[@]} -gt 0 ]]; then
+        rm -f "${OLD_BACKUPS[@]}"
+        ok "Pruned ${#OLD_BACKUPS[@]} old backup(s) (keeping latest $MAX_BACKUPS)"
+    fi
+else
+    warn "No database file found yet at $DB_FILE — skipping backup"
+fi
+
+# --- Step 2: Pull latest code ---
 header "Pulling latest changes"
+if ! git config --global --get-all safe.directory 2>/dev/null | grep -Fxq "$SOURCE_DIR"; then
+    git config --global --add safe.directory "$SOURCE_DIR"
+fi
 cd "$SOURCE_DIR"
 BEFORE=$(git rev-parse --short HEAD)
 git pull --ff-only
@@ -53,10 +90,14 @@ else
     ok "Updated $BEFORE → $AFTER"
 fi
 
-# --- Step 2: Build frontend BEFORE stopping running services ---
+# --- Step 3: Build frontend BEFORE stopping running services ---
 header "Building frontend"
 cd "$SOURCE_DIR/frontend"
-npm install --silent
+if [[ -f package-lock.json ]]; then
+    npm ci --no-audit --no-fund --silent
+else
+    npm install --no-audit --no-fund --silent
+fi
 npm run build --silent 2>&1
 
 rm -rf "$INSTALL_DIR/frontend.new"
@@ -65,7 +106,7 @@ cp -r dist/* "$INSTALL_DIR/frontend.new/"
 chown -R gateway:gateway "$INSTALL_DIR/frontend.new"
 ok "Frontend built and staged"
 
-# --- Step 3: Stage & install backend dependencies while old service stays up ---
+# --- Step 4: Stage & install backend dependencies while old service stays up ---
 header "Preparing backend"
 mkdir -p "$INSTALL_DIR/backend"
 rm -rf "$INSTALL_DIR/backend/backend"
@@ -84,7 +125,7 @@ find "$INSTALL_DIR/backend" -path "$INSTALL_DIR/backend/.venv" -prune -o -type d
 find "$INSTALL_DIR/backend" -path "$INSTALL_DIR/backend/.venv" -prune -o -type f -exec chmod 640 {} +
 ok "Backend updated"
 
-# --- Step 4: Swap frontend atomically & stop backend briefly ---
+# --- Step 5: Swap frontend atomically & stop backend briefly ---
 header "Stopping backend & swapping frontend"
 systemctl stop download-gateway-backend.service
 rm -rf "$INSTALL_DIR/frontend.old"
@@ -93,9 +134,10 @@ if [[ -d "$INSTALL_DIR/frontend" ]]; then
 fi
 mv "$INSTALL_DIR/frontend.new" "$INSTALL_DIR/frontend"
 rm -rf "$INSTALL_DIR/frontend.old"
+trap - EXIT
 ok "Frontend swapped atomically"
 
-# --- Step 5: Update systemd service files ---
+# --- Step 6: Update systemd service files ---
 header "Updating systemd services"
 cp "$SOURCE_DIR/deploy/systemd/download-gateway-backend.service" /etc/systemd/system/
 cp "$SOURCE_DIR/deploy/systemd/aria2.service" /etc/systemd/system/
@@ -127,7 +169,7 @@ fi
 systemctl daemon-reload
 ok "Systemd services updated"
 
-# --- Step 6: Migrate config (add new keys only) ---
+# --- Step 7: Migrate config (add new keys only) ---
 header "Checking config for new keys"
 TEMPLATE="$SOURCE_DIR/deploy/config/config.env.template"
 if [[ -f "$TEMPLATE" ]]; then
@@ -151,7 +193,7 @@ else
     warn "Template not found — skipping config migration"
 fi
 
-# --- Step 7: Update /usr/bin/update itself ---
+# --- Step 8: Update /usr/bin/update itself ---
 header "Updating update command"
 cat > /usr/bin/update << 'UPDATEEOF'
 #!/bin/bash
@@ -168,10 +210,19 @@ UPDATEEOF
 chmod +x /usr/bin/update
 ok "Update command refreshed"
 
-# --- Step 8: Restart services ---
+# --- Step 9: Restart services & verify ---
 header "Restarting services"
 systemctl restart aria2.service
 systemctl restart download-gateway-backend.service
+sleep 2
+
+for svc in aria2.service download-gateway-backend.service; do
+    if ! systemctl is-active --quiet "$svc"; then
+        fail "$svc failed to start!"
+        systemctl status "$svc" --no-pager || true
+        exit 1
+    fi
+done
 ok "Services restarted"
 
 # --- Summary ---

@@ -35,7 +35,20 @@ chmod 750 /var/lib/aria2 /var/log/aria2 /etc/aria2
 touch /var/lib/aria2/aria2.session
 chown aria2:aria2 /var/lib/aria2/aria2.session
 
-# Download directories (use gateway user — in unprivileged LXC, root inside
+# Add gateway user to aria2 group (so it can read and share write access to download files)
+usermod -aG aria2 gateway
+
+# Download directories: on a fresh rootfs where /downloads does not exist yet,
+# create it with shared aria2 group write permissions (setgid). Leave existing
+# or bind-mounted paths untouched so host ACLs are preserved.
+if [[ ! -d /downloads ]]; then
+    mkdir -p /downloads/{complete,incomplete,torrents,watch,metadata}
+    chown -R aria2:aria2 /downloads
+    chmod -R 2775 /downloads
+    echo "[OK] Created /downloads with shared aria2 group permissions"
+fi
+
+# Ensure subdirectories exist (use gateway user — in unprivileged LXC, root inside
 # the container is mapped to a non-root UID on the host and may lack write
 # access to bind-mounted paths)
 sudo -u gateway mkdir -p /downloads/{complete,incomplete,torrents,watch,metadata}
@@ -62,9 +75,6 @@ for dir in complete incomplete torrents watch metadata; do
     fi
     echo "[OK] Access verified for: $target"
 done
-
-# Add gateway user to aria2 group (so it can read download files)
-usermod -aG aria2 gateway
 
 # Application data directory
 mkdir -p /opt/download-gateway/data
