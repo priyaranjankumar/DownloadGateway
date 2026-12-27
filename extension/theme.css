@@ -1,20 +1,33 @@
-/* Shared Ayu Mirage × OneDark (and Ayu Light) tokens for popup & options */
+/* Shared Ayu Mirage × OneDark tokens matching frontend/src/index.css 1:1 */
 
 :root {
   color-scheme: light dark;
+
+  /* Exact main app dark palette */
   --bg: #1a1f29;
   --bg-subtle: #161a22;
+  --surface-subtle: #1d222d;
   --card: #222834;
-  --card-hover: #28303f;
-  --input-bg: #151921;
+  --card-elevated: #262d3b;
+  --card-hover: #2c3444;
+  --input-bg: #171b24;
+  --input-border: #414c60;
+  --header-bg: #1a1f29f0;
+  --surface-highlight: transparent;
+
   --fg: #e2e7f0;
   --fg-muted: #a2aec2;
+  --fg-subtle: #8f9bb0;
   --placeholder: #8f9bb0;
   --border: #343d4d;
   --border-strong: #49566e;
+  --sidebar-border: #2a3140;
 
   --primary: #61afef;
   --primary-fg: #11151d;
+  --primary-soft: color-mix(in oklab, var(--primary) 16%, transparent);
+  --primary-border: color-mix(in oklab, var(--primary) 45%, transparent);
+
   --green: #7fd962;
   --green-soft: rgba(127, 217, 98, 0.14);
   --green-border: rgba(127, 217, 98, 0.36);
@@ -28,9 +41,18 @@
   --red-soft: rgba(240, 113, 120, 0.14);
   --red-border: rgba(240, 113, 120, 0.38);
 
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.14);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.22);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.28);
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.6rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.95rem;
+
   --scrollbar-thumb: #465166;
   --scrollbar-track: transparent;
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Geist Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, monospace;
 
   accent-color: var(--primary);
@@ -46,34 +68,48 @@
   color-scheme: light;
   --bg: #f3f5f8;
   --bg-subtle: #e9edf3;
+  --surface-subtle: #eff2f6;
   --card: #ffffff;
-  --card-hover: #edf1f6;
+  --card-elevated: #ffffff;
+  --card-hover: #e5eaf1;
   --input-bg: #ffffff;
+  --input-border: #b8c1d0;
+  --header-bg: #f3f5f8f2;
+
   --fg: #1f2430;
   --fg-muted: #4c5666;
+  --fg-subtle: #5c6575;
   --placeholder: #5c6575;
   --border: #cfd5df;
   --border-strong: #9faac0;
+  --sidebar-border: #cfd5df;
 
   --primary: #2f5fd0;
   --primary-fg: #ffffff;
+  --primary-soft: color-mix(in oklab, var(--primary) 14%, transparent);
+  --primary-border: color-mix(in oklab, var(--primary) 42%, transparent);
+
   --green: #1d7a36;
   --green-soft: rgba(29, 122, 54, 0.11);
-  --green-border: rgba(29, 122, 54, 0.30);
-  --amber: #9c5200;
-  --amber-soft: rgba(156, 82, 0, 0.11);
-  --amber-border: rgba(156, 82, 0, 0.30);
+  --green-border: rgba(29, 122, 54, 0.3);
+  --amber: #a85a00;
+  --amber-soft: rgba(168, 90, 0, 0.11);
+  --amber-border: rgba(168, 90, 0, 0.3);
   --cyan: #0b6f7c;
   --cyan-soft: rgba(11, 111, 124, 0.11);
-  --cyan-border: rgba(11, 111, 124, 0.30);
+  --cyan-border: rgba(11, 111, 124, 0.3);
   --red: #b82d38;
   --red-soft: rgba(184, 45, 56, 0.11);
   --red-border: rgba(184, 45, 56, 0.32);
 
+  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.12);
+
   --scrollbar-thumb: #9aa4b6;
 }
 
-/* Terminal Accent Presets */
+/* Terminal Accent Presets (exact match to frontend/src/index.css) */
 :root[data-accent="emerald"] { --primary: #7fd962; --primary-fg: #11151d; }
 :root[data-accent="cyan"]    { --primary: #56b6c2; --primary-fg: #11151d; }
 :root[data-accent="rose"]    { --primary: #f07178; --primary-fg: #11151d; }
@@ -102,8 +138,10 @@ body {
   font-family: var(--font-sans);
   background: var(--bg);
   color: var(--fg);
-  line-height: 1.5;
+  line-height: 1.55;
+  font-feature-settings: "cv02","cv03","cv04","cv11";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button, input, textarea, select {
@@ -111,20 +149,35 @@ button, input, textarea, select {
   color: inherit;
 }
 
+/* Form controls (matches main app inputs) */
 input[type="text"],
 input[type="url"],
 input[type="password"],
+input[type="number"],
+input[type="datetime-local"],
+input[type="search"],
 textarea,
 select {
   width: 100%;
   background: var(--input-bg);
   color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 0.6rem;
-  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-md);
+  padding: 0.56rem 0.78rem;
   font-size: 0.875rem;
   line-height: 1.45;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="text"]:hover,
+input[type="url"]:hover,
+input[type="password"]:hover,
+input[type="number"]:hover,
+input[type="datetime-local"]:hover,
+input[type="search"]:hover,
+textarea:hover,
+select:hover {
+  border-color: var(--border-strong);
 }
 
 input::placeholder,
@@ -141,11 +194,70 @@ select:focus {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 24%, transparent);
 }
 
+:is(input, textarea, select):user-invalid {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--red) 18%, transparent);
+}
+
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
+/* Native accessible toggle switch (matches main app Switch look) */
+input[type="checkbox"].dg-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-block;
+  width: 2.3rem;
+  height: 1.3rem;
+  border-radius: 999px;
+  background: #2a3140;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  flex-shrink: 0;
+  vertical-align: middle;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+:root[data-theme="light"] input[type="checkbox"].dg-switch {
+  background: #dce2ec;
+}
+
+input[type="checkbox"].dg-switch::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.16rem;
+  width: 0.88rem;
+  height: 0.88rem;
+  border-radius: 50%;
+  background: var(--fg);
+  transform: translate(0, -50%);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+input[type="checkbox"].dg-switch:hover {
+  border-color: var(--primary);
+}
+
+input[type="checkbox"].dg-switch:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+input[type="checkbox"].dg-switch:checked::before {
+  background: var(--primary-fg);
+  transform: translate(0.98rem, -50%);
+}
+
+input[type="checkbox"].dg-switch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* Buttons (matches main app .btn-brand & outline buttons) */
 .primary-btn {
   display: inline-flex;
   align-items: center;
@@ -154,9 +266,9 @@ select:focus {
   background: var(--primary);
   color: var(--primary-fg);
   border: 1px solid transparent;
-  border-radius: 0.65rem;
-  padding: 0.62rem 1rem;
-  font-size: 0.875rem;
+  border-radius: var(--radius-md);
+  padding: 0.56rem 1rem;
+  font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
   transition: filter 0.15s ease, transform 0.1s ease;
@@ -171,8 +283,9 @@ select:focus {
 }
 
 .primary-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
 }
 
 .secondary-btn {
@@ -180,15 +293,19 @@ select:focus {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  background: var(--card);
+  background: #2a3140;
   color: var(--fg);
   border: 1px solid var(--border);
-  border-radius: 0.65rem;
-  padding: 0.55rem 0.9rem;
-  font-size: 0.85rem;
+  border-radius: var(--radius-md);
+  padding: 0.54rem 0.9rem;
+  font-size: 0.84rem;
   font-weight: 500;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+:root[data-theme="light"] .secondary-btn {
+  background: #e7ebf1;
 }
 
 .secondary-btn:hover {
@@ -197,33 +314,77 @@ select:focus {
 }
 
 .secondary-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+}
+
+.danger-ghost-btn {
+  background: transparent;
+  color: var(--red);
+  border: 1px solid var(--red-border);
+  border-radius: var(--radius-md);
+  padding: 0.36rem 0.72rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.danger-ghost-btn:hover {
+  background: var(--red-soft);
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media (prefers-contrast: more) {
   :root {
     --border: #6a778f;
-    --border-strong: #8c98b0;
+    --input-border: #7a88a0;
+    --border-strong: #93a1b9;
     --fg-muted: #cfd6e3;
   }
   :root[data-theme="light"] {
     --border: #4a5363;
+    --input-border: #3c4454;
     --border-strong: #2c3340;
     --fg-muted: #2c3340;
   }
 }
 
 @media (forced-colors: active) {
-  .card, .download-card, .container, .status-badge {
+  .settings-card,
+  .download-card,
+  .permission-card,
+  .status-badge,
+  .conn-pill,
+  .stat-panel,
+  input[type="checkbox"].dg-switch {
     border: 1px solid CanvasText;
+  }
+  input[type="checkbox"].dg-switch:checked::before {
+    background: Highlight;
   }
 }
 
 @supports not (scrollbar-color: auto) {
-  * {
-    scrollbar-width: auto;
-  }
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;

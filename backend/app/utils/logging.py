@@ -24,7 +24,10 @@ _SENSITIVE_KEYS: frozenset[str] = frozenset(
         "secret_key",
         "password",
         "authorization",
+        "cookie",
+        "proxy-authorization",
         "api_key",
+        "x-api-key",
         "rpc_secret",
         "aria2_rpc_secret",
         "webhook_token",
@@ -37,7 +40,7 @@ _SENSITIVE_KEYS: frozenset[str] = frozenset(
 )
 _MAX_REDACT_DEPTH = 16
 _NOISY_POLL_RE = re.compile(
-    r'"GET /api/(?:downloads/stats|system|vpn|vpn/killswitch|health)(?:\?[^"]*)? HTTP/[^"]+"\s+200\b'
+    r'"GET /api/(?:downloads/stats|system|system/badge|vpn|vpn/killswitch|health)(?:\?[^"]*)? HTTP/[^"]+"\s+200\b'
 )
 
 

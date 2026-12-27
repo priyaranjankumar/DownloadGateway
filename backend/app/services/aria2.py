@@ -166,6 +166,10 @@ class Aria2Client:
         """Remove a completed/error/removed entry from aria2's stopped list."""
         return await self._call("aria2.removeDownloadResult", [gid])
 
+    async def purge_download_result(self) -> str:
+        """Remove all completed/error/removed entries from aria2's stopped list."""
+        return await self._call("aria2.purgeDownloadResult")
+
     async def pause(self, gid: str) -> str:
         return await self._call("aria2.pause", [gid])
 

@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { SettingsAutomationPanel } from '@/components/settings/SettingsAutomationPanel'
+import { SpeedLimitInput } from '@/components/downloads/SpeedLimitInput'
 import api, { errorDetail } from '@/lib/api'
 import { MAX_CONCURRENT_DOWNLOADS, MIN_CONCURRENT_DOWNLOADS } from '@/lib/constants'
 import { useChangePassword } from '@/hooks/use-auth'
@@ -42,14 +43,6 @@ import {
 import { toast } from 'sonner'
 import { isNotificationSupported, requestNotificationPermission } from '@/lib/notifications'
 
-type SpeedUnit = 'B' | 'KB' | 'MB'
-
-const UNIT_FACTOR: Record<SpeedUnit, number> = {
-  B: 1,
-  KB: 1024,
-  MB: 1024 * 1024,
-}
-
 const ACCENT_OPTIONS: { id: AccentColor; label: string; swatch: string }[] = [
   { id: 'indigo', label: 'OneDark Blue', swatch: '#61afef' },
   { id: 'emerald', label: 'Ayu Green', swatch: '#7fd962' },
@@ -57,77 +50,6 @@ const ACCENT_OPTIONS: { id: AccentColor; label: string; swatch: string }[] = [
   { id: 'rose', label: 'OneDark Rose', swatch: '#f07178' },
   { id: 'amber', label: 'Ayu Amber', swatch: '#ffb454' },
 ]
-
-function detectBestUnit(bytesPerSec: number): SpeedUnit {
-  if (bytesPerSec > 0 && bytesPerSec % (1024 * 1024) === 0) return 'MB'
-  if (bytesPerSec > 0 && bytesPerSec % 1024 === 0) return 'KB'
-  return bytesPerSec === 0 ? 'MB' : 'B'
-}
-
-function SpeedLimitInput({
-  id,
-  label,
-  valueBytes,
-  onChangeBytes,
-  placeholder,
-}: {
-  id: string
-  label: string
-  valueBytes: number
-  onChangeBytes: (bytes: number) => void
-  placeholder?: string
-}) {
-  const [unit, setUnit] = useState<SpeedUnit>(() => detectBestUnit(valueBytes))
-
-  useEffect(() => {
-    // Only adjust unit when external load changes cleanly to a larger divisible unit
-    if (valueBytes > 0 && valueBytes % UNIT_FACTOR[unit] !== 0) {
-      setUnit(detectBestUnit(valueBytes))
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [valueBytes])
-
-  const displayVal = valueBytes === 0 ? 0 : Math.round((valueBytes / UNIT_FACTOR[unit]) * 100) / 100
-
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-foreground block">
-        {label}
-      </label>
-      <div className="flex gap-2">
-        <Input
-          id={id}
-          type="number"
-          min="0"
-          step="any"
-          value={displayVal}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-            const num = parseFloat(e.target.value)
-            if (!Number.isFinite(num) || num <= 0) {
-              onChangeBytes(0)
-            } else {
-              onChangeBytes(Math.round(num * UNIT_FACTOR[unit]))
-            }
-          }}
-          placeholder={placeholder ?? '0 = unlimited'}
-          className="bg-muted border-border text-foreground rounded-xl focus:ring-primary flex-1"
-        />
-        <select
-          aria-label={`${label} unit`}
-          value={unit}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-            setUnit(e.target.value as SpeedUnit)
-          }}
-          className="w-20 px-2 bg-muted border border-border text-foreground rounded-xl focus:ring-1 focus:ring-primary focus:outline-none text-xs"
-        >
-          <option value="B">B/s</option>
-          <option value="KB">KB/s</option>
-          <option value="MB">MB/s</option>
-        </select>
-      </div>
-    </div>
-  )
-}
 
 export default function SettingsPage() {
   const queryClient = useQueryClient()

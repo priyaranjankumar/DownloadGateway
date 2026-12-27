@@ -1,7 +1,19 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { QUERY_KEYS } from '@/lib/constants'
-import { DownloadInfo, GlobalStats, AddDownloadRequest, MoveRequest, DownloadHistoryItem } from '@/types/downloads'
+import {
+  DownloadInfo,
+  GlobalStats,
+  AddDownloadRequest,
+  BatchDownloadRequest,
+  BatchDownloadResponse,
+  BulkDownloadsRequest,
+  BulkDownloadsResponse,
+  ClearStoppedRequest,
+  ClearStoppedResponse,
+  MoveRequest,
+  DownloadHistoryItem,
+} from '@/types/downloads'
 
 export function useDownloads() {
   return useQuery<DownloadInfo[]>({
@@ -140,6 +152,61 @@ export function useResumeAll() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOADS })
+    },
+  })
+}
+
+export function useAddBatchDownloads() {
+  const queryClient = useQueryClient()
+  return useMutation<BatchDownloadResponse, Error, BatchDownloadRequest>({
+    mutationFn: async (payload) => {
+      const { data } = await api.post<BatchDownloadResponse>('/downloads/batch', payload)
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOADS })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOAD_STATS })
+      queryClient.invalidateQueries({ queryKey: ['downloads', 'active'] })
+    },
+  })
+}
+
+export function useBulkDownloadsAction() {
+  const queryClient = useQueryClient()
+  return useMutation<BulkDownloadsResponse, Error, BulkDownloadsRequest>({
+    mutationFn: async (payload) => {
+      const { data } = await api.post<BulkDownloadsResponse>('/downloads/bulk', payload)
+      return data
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOADS })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOAD_STATS })
+      if (variables.action === 'pause' || variables.action === 'resume') {
+        queryClient.invalidateQueries({ queryKey: ['downloads', 'active'] })
+      } else if (variables.action === 'remove') {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOAD_HISTORY })
+        if (variables.delete_files) {
+          queryClient.invalidateQueries({ queryKey: QUERY_KEYS.FILES })
+        }
+      } else if (variables.action === 'move') {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.FILES })
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.FOLDER_LIST })
+        queryClient.invalidateQueries({ queryKey: ['downloads', 'detail'] })
+      }
+    },
+  })
+}
+
+export function useClearStoppedDownloads() {
+  const queryClient = useQueryClient()
+  return useMutation<ClearStoppedResponse, Error, ClearStoppedRequest | undefined>({
+    mutationFn: async (payload) => {
+      const { data } = await api.post<ClearStoppedResponse>('/downloads/stopped/clear', payload ?? {})
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOADS })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOAD_STATS })
     },
   })
 }

@@ -33,3 +33,17 @@ class SystemStats(BaseModel):
     net_recv: int
     net_speed_up: int
     net_speed_down: int
+
+
+class BadgeStatus(BaseModel):
+    """Lightweight status payload for browser extension live badge polling."""
+
+    aria2_ok: bool
+    num_active: int | None = None
+    num_waiting: int | None = None
+    num_stopped: int | None = None
+    download_speed: int | None = None
+    upload_speed: int | None = None
+    vpn_connected: bool | None = None
+    vpn_country: str | None = None
+    killswitch_enabled: bool | None = None

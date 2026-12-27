@@ -9,10 +9,10 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header>
+  <header class="app-header">
     <div class="brand">
       <div class="brand-logo" aria-hidden="true">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
           <polyline points="7 10 12 15 17 10"></polyline>
           <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -34,14 +34,14 @@
         <span id="statusText">Offline</span>
       </div>
       <button id="openWebBtn" type="button" class="icon-btn" title="Open Web Dashboard" aria-label="Open Web Dashboard">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
           <polyline points="15 3 21 3 21 9"></polyline>
           <line x1="10" y1="14" x2="21" y2="3"></line>
         </svg>
       </button>
       <button id="optionsBtn" type="button" class="icon-btn" title="Extension Settings" aria-label="Extension Settings">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3"></circle>
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
         </svg>
@@ -51,68 +51,151 @@
 
   <section class="stats-bar" aria-label="Live gateway stats">
     <div class="stat-item">
-      <span class="stat-label">Down</span>
+      <span class="stat-label"><span class="stat-dot green" aria-hidden="true"></span>Down</span>
       <span class="stat-value green" id="downSpeed">0 B/s</span>
     </div>
-    <div class="stat-divider" aria-hidden="true"></div>
     <div class="stat-item">
-      <span class="stat-label">Up</span>
+      <span class="stat-label"><span class="stat-dot accent" aria-hidden="true"></span>Up</span>
       <span class="stat-value accent" id="upSpeed">0 B/s</span>
     </div>
-    <div class="stat-divider" aria-hidden="true"></div>
     <div class="stat-item">
-      <span class="stat-label">Active</span>
+      <span class="stat-label"><span class="stat-dot amber" aria-hidden="true"></span>Active</span>
       <span class="stat-value amber" id="activeCount">0</span>
     </div>
-    <div class="stat-divider" aria-hidden="true"></div>
     <div class="stat-item">
-      <span class="stat-label">Queued</span>
+      <span class="stat-label"><span class="stat-dot cyan" aria-hidden="true"></span>Queued</span>
       <span class="stat-value cyan" id="queuedCount">0</span>
     </div>
   </section>
 
+  <div id="recentEventBanner" class="recent-event-banner" role="status" aria-live="polite" hidden>
+    <span id="recentEventDot" class="recent-event-dot" aria-hidden="true"></span>
+    <div class="recent-event-body">
+      <div class="recent-event-top">
+        <span id="recentEventTitle" class="recent-event-title"></span>
+        <span id="recentEventAge" class="recent-event-age"></span>
+      </div>
+      <div id="recentEventFile" class="recent-event-file"></div>
+      <div id="recentEventMeta" class="recent-event-meta"></div>
+    </div>
+    <div class="recent-event-actions">
+      <button id="recentEventOpenBtn" type="button" class="link-btn">Open</button>
+      <button id="recentEventDismissBtn" type="button" class="mini-icon-btn" title="Dismiss" aria-label="Dismiss latest download status">×</button>
+    </div>
+  </div>
+
   <div class="nav-tabs" role="tablist" aria-label="Extension views">
-    <button type="button" role="tab" id="tabAddBtn" class="nav-tab active" data-tab="addTab" aria-selected="true" aria-controls="addTab">
+    <button type="button" role="tab" id="tabAddBtn" class="nav-tab active" data-tab="addTab" aria-selected="true">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-      Add Task
+      <span>Add</span>
     </button>
-    <button type="button" role="tab" id="tabActivityBtn" class="nav-tab" data-tab="activityTab" aria-selected="false" aria-controls="activityTab">
+    <button type="button" role="tab" id="tabActivityBtn" class="nav-tab" data-tab="activityTab" aria-selected="false">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-      Activity <span id="activityBadge" class="tab-badge">0</span>
+      <span>Activity</span>
+      <span id="activityBadge" class="tab-badge">0</span>
+    </button>
+    <button type="button" role="tab" id="tabScanBtn" class="nav-tab" data-tab="scanTab" aria-selected="false">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <span>Scan</span>
+      <span id="scanCountBadge" class="tab-badge">0</span>
     </button>
   </div>
 
   <main>
     <section id="addTab" role="tabpanel" aria-labelledby="tabAddBtn" class="tab-content active">
-      <div class="form-group">
-        <div class="label-row">
-          <label for="urlInput">Download URL(s) or magnet</label>
-          <span class="hint">Ctrl/⌘ + Enter</span>
-        </div>
-        <textarea id="urlInput" placeholder="https://example.com/file.iso&#10;magnet:?xt=urn:btih:..." rows="4" spellcheck="false"></textarea>
-        <div class="chip-actions">
-          <button id="captureTabBtn" type="button" class="chip-btn" title="Use the active tab URL">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-            Current Tab
-          </button>
-          <button id="pasteBtn" type="button" class="chip-btn" title="Paste URL from clipboard">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="4" rx="1"></rect><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"></path></svg>
-            Paste
-          </button>
-          <button id="clearUrlBtn" type="button" class="chip-btn subtle" title="Clear input">
-            Clear
-          </button>
+      <div class="mode-switch" role="group" aria-label="Task source">
+        <button type="button" id="modeUrlBtn" class="mode-btn active" data-mode="url">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+          <span>URL / Magnet</span>
+        </button>
+        <button type="button" id="modeTorrentBtn" class="mode-btn" data-mode="torrent">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          <span>.torrent File</span>
+        </button>
+      </div>
+
+      <div id="urlModePanel" class="mode-panel">
+        <div class="form-group">
+          <div class="label-row">
+            <label for="urlInput">Download URL(s) or magnet</label>
+            <span class="kbd-hint">Ctrl/⌘ + Enter</span>
+          </div>
+          <textarea id="urlInput" placeholder="https://example.com/file.iso&#10;magnet:?xt=urn:btih:..." rows="3" spellcheck="false" autocorrect="off" autocapitalize="none"></textarea>
+          <div class="chip-actions">
+            <button id="captureTabBtn" type="button" class="chip-btn" title="Use the active tab URL">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+              Current Tab
+            </button>
+            <button id="pasteBtn" type="button" class="chip-btn" title="Paste URL from clipboard">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="9" y="2" width="6" height="4" rx="1"></rect><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"></path></svg>
+              Paste
+            </button>
+            <button id="clearUrlBtn" type="button" class="chip-btn subtle" title="Clear input">Clear</button>
+          </div>
         </div>
       </div>
 
-      <div class="form-group">
-        <div class="label-row">
-          <label for="dirSelect">Destination folder</label>
-          <button id="refreshDirsBtn" type="button" class="link-btn" title="Refresh folder list">Refresh</button>
+      <div id="torrentModePanel" class="mode-panel" hidden>
+        <div id="torrentDropZone" class="drop-zone" role="region" aria-label="Torrent file drop zone">
+          <div class="drop-icon-wrap" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <p class="drop-title">Drop a .torrent file here</p>
+          <p class="drop-sub">Max 10 MiB (soft warning above 5 MiB) · base64 JSON</p>
+          <div class="drop-actions">
+            <button id="chooseTorrentBtn" type="button" class="secondary-btn compact">Choose File</button>
+            <button id="popoutTorrentBtn" type="button" class="chip-btn" title="Open in a browser tab so the file picker does not close the popup">Open in tab</button>
+          </div>
+          <input id="torrentFileInput" type="file" accept=".torrent,application/x-bittorrent" hidden>
         </div>
-        <select id="dirSelect">
-          <option value="">Default Download Folder</option>
-        </select>
+
+        <div id="torrentFileCard" class="torrent-file-card" hidden>
+          <div class="torrent-file-info">
+            <span id="torrentFileName" class="torrent-file-name"></span>
+            <span id="torrentFileSize" class="hint"></span>
+          </div>
+          <button id="clearTorrentBtn" type="button" class="mini-icon-btn danger" title="Remove torrent file" aria-label="Remove torrent file">×</button>
+        </div>
+
+        <div id="torrentWarning" class="message-banner warn" role="status" aria-live="polite"></div>
+        <p id="torrentHeaderNote" class="subtle-note" hidden>Forwarded headers and cookies are not applied to .torrent uploads.</p>
+      </div>
+
+      <div class="surface-group">
+        <div class="form-group">
+          <div class="label-row">
+            <label for="dirSelect">Destination folder</label>
+            <button id="refreshDirsBtn" type="button" class="link-btn" title="Refresh folder list">Refresh</button>
+          </div>
+          <select id="dirSelect">
+            <option value="">Default Download Folder</option>
+          </select>
+        </div>
+
+        <div class="group-divider"></div>
+
+        <div class="schedule-block">
+          <div class="label-row">
+            <label class="switch-inline" for="scheduleToggle">
+              <input type="checkbox" id="scheduleToggle" class="dg-switch" role="switch">
+              <span>Schedule for later</span>
+            </label>
+            <button id="viewScheduledBtn" type="button" class="link-btn">View scheduled</button>
+          </div>
+          <div id="schedulePanel" class="schedule-panel" hidden>
+            <input type="datetime-local" id="scheduleAt" aria-label="Schedule date and time">
+            <div class="chip-actions">
+              <button type="button" class="chip-btn schedule-preset" data-preset="15m">+15m</button>
+              <button type="button" class="chip-btn schedule-preset" data-preset="1h">+1h</button>
+              <button type="button" class="chip-btn schedule-preset" data-preset="tonight">Tonight 02:00</button>
+            </div>
+            <p class="subtle-note">One-time schedule (local time converted to UTC ISO8601).</p>
+          </div>
+        </div>
       </div>
 
       <div id="duplicateBanner" class="duplicate-banner" hidden>
@@ -121,7 +204,7 @@
       </div>
 
       <button id="downloadBtn" type="button" class="primary-btn full-btn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
         <span id="downloadBtnLabel">Start Download</span>
       </button>
 
@@ -151,14 +234,77 @@
 
       <div id="downloadsList" class="downloads-list">
         <div class="empty-state">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+          </div>
           <p>No active downloads</p>
         </div>
+      </div>
+    </section>
+
+    <section id="scanTab" role="tabpanel" aria-labelledby="tabScanBtn" class="tab-content scan-tab">
+      <div class="scan-toolbar">
+        <button id="scanPageBtn" type="button" class="secondary-btn compact">Scan Page</button>
+        <input id="scanSearch" type="search" placeholder="Filter links…" aria-label="Filter scanned links">
+        <select id="scanExtSelect" aria-label="Filter by file extension">
+          <option value="">All ext</option>
+        </select>
+      </div>
+
+      <div class="scan-cats-scroller" role="group" aria-label="Filter scanned link category">
+        <button type="button" class="scan-cat-pill active" data-cat="all">All</button>
+        <button type="button" class="scan-cat-pill" data-cat="files">Files</button>
+        <button type="button" class="scan-cat-pill" data-cat="video">Video</button>
+        <button type="button" class="scan-cat-pill" data-cat="audio">Audio</button>
+        <button type="button" class="scan-cat-pill" data-cat="image">Images</button>
+        <button type="button" class="scan-cat-pill" data-cat="link">Links</button>
+        <button type="button" class="scan-cat-pill" data-cat="magnet">Magnets</button>
+      </div>
+
+      <div class="scan-selection-bar">
+        <div class="bulk-controls">
+          <button id="scanSelectAllBtn" type="button" class="mini-text-btn">Select all</button>
+          <button id="scanSelectNoneBtn" type="button" class="mini-text-btn">Select none</button>
+        </div>
+        <span id="scanSelectedCount" class="hint">0 of 0 selected</span>
+      </div>
+
+      <div class="scan-headers-box">
+        <label class="switch-inline" for="scanForwardHeaders">
+          <input type="checkbox" id="scanForwardHeaders" class="dg-switch" role="switch">
+          <span>Forward Referer &amp; cookies</span>
+        </label>
+        <span id="scanCookiePermNote" class="subtle-note"></span>
+        <div id="scanCookieActions" class="chip-actions" hidden>
+          <button id="scanGrantCookiesBtn" type="button" class="secondary-btn compact">Grant cookie access</button>
+          <button id="scanProceedWithoutBtn" type="button" class="chip-btn">Referer + same-origin only</button>
+        </div>
+      </div>
+
+      <p class="subtle-note scan-size-note">Sizes appear once aria2 starts (no remote HEAD probes).</p>
+
+      <div id="scanMessage" class="message-banner" role="status" aria-live="polite"></div>
+
+      <div id="scanList" class="scan-list" aria-label="Scanned page links">
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          </div>
+          <p>Click “Scan Page” to find links and media on the active tab.</p>
+        </div>
+      </div>
+
+      <div class="scan-footer">
+        <select id="scanDirSelect" aria-label="Destination folder for selected links">
+          <option value="">Default Folder</option>
+        </select>
+        <button id="queueSelectedBtn" type="button" class="primary-btn compact" disabled>Queue Selected (0)</button>
       </div>
     </section>
   </main>
 
   <script src="theme.js"></script>
+  <script src="shared.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

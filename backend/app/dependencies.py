@@ -15,6 +15,21 @@ from app.services.auth import AuthService
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 auth_service = AuthService()
 
+_LAST_USED_THROTTLE_SECONDS = 60.0
+
+
+def _should_update_last_used(raw_ts: str | None, now: datetime) -> bool:
+    if not raw_ts:
+        return True
+    try:
+        prev = datetime.fromisoformat(raw_ts)
+    except ValueError:
+        return True
+    if prev.tzinfo is None:
+        prev = prev.replace(tzinfo=timezone.utc)
+    return (now - prev).total_seconds() >= _LAST_USED_THROTTLE_SECONDS
+
+
 async def get_current_user(token: str = Depends(oauth2_scheme)) -> str:
     """Decode and validate a JWT from the request header, honoring token revocation."""
     try:
@@ -29,7 +44,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> str:
         jti = payload.get("jti")
         if jti:
             row = await fetch_one(
-                "SELECT id, revoked_at FROM api_tokens WHERE jti = ?", (jti,)
+                "SELECT id, revoked_at, last_used_at FROM api_tokens WHERE jti = ?", (jti,)
             )
             if row is None or row["revoked_at"] is not None:
                 raise HTTPException(
@@ -37,11 +52,12 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> str:
                     detail="API token has been revoked",
                     headers={"WWW-Authenticate": "Bearer"},
                 )
-            now = datetime.now(timezone.utc).isoformat()
-            await execute_query(
-                "UPDATE api_tokens SET last_used_at = ? WHERE id = ?",
-                (now, row["id"]),
-            )
+            now = datetime.now(timezone.utc)
+            if _should_update_last_used(row.get("last_used_at"), now):
+                await execute_query(
+                    "UPDATE api_tokens SET last_used_at = ? WHERE id = ?",
+                    (now.isoformat(), row["id"]),
+                )
         return username
     except jwt.ExpiredSignatureError:
         raise HTTPException(

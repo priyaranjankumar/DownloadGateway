@@ -1,26 +1,40 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import DownloadFilters from '@/components/downloads/DownloadFilters'
 import DownloadTable from '@/components/downloads/DownloadTable'
 import AddDownloadDialog from '@/components/downloads/AddDownloadDialog'
 import { DownloadDetailDrawer } from '@/components/downloads/DownloadDetailDrawer'
 import { DownloadHistorySection } from '@/components/downloads/DownloadHistorySection'
+import { BulkActionsBar } from '@/components/downloads/BulkActionsBar'
+import { BulkRemoveDialog } from '@/components/downloads/BulkRemoveDialog'
+import { MoveToDirectoryDialog } from '@/components/downloads/MoveToDirectoryDialog'
 import { useConfirmDialog } from '@/components/ConfirmDialog'
-import { useDownloads, usePauseAll, useResumeAll, useRemoveDownload } from '@/hooks/use-downloads'
+import {
+  useDownloads,
+  useDownloadStats,
+  usePauseAll,
+  useResumeAll,
+  useRemoveDownload,
+  useBulkDownloadsAction,
+  useClearStoppedDownloads,
+} from '@/hooks/use-downloads'
 import { useSettings, useUpdateSettings } from '@/hooks/use-settings'
 import { useScheduledDownloads, useCancelSchedule } from '@/hooks/use-schedules'
 import { errorDetail } from '@/lib/api'
 import { MAX_CONCURRENT_DOWNLOADS, MIN_CONCURRENT_DOWNLOADS } from '@/lib/constants'
-import { DownloadInfo } from '@/types/downloads'
+import { BulkDownloadsResponse, DownloadInfo, StoppedStatus } from '@/types/downloads'
 import { Clock, X, CheckCircle, AlertCircle, Ban, Minus, Plus, History, ListChecks } from 'lucide-react'
 import { toast } from 'sonner'
 
 export default function DownloadsPage() {
   const { data: downloads, isLoading } = useDownloads()
+  const { data: dlStats } = useDownloadStats()
   const { data: settings, isLoading: settingsLoading } = useSettings()
   const updateSettingsMutation = useUpdateSettings()
   const pauseAllMutation = usePauseAll()
   const resumeAllMutation = useResumeAll()
   const removeMutation = useRemoveDownload()
+  const bulkActionMutation = useBulkDownloadsAction()
+  const clearStoppedMutation = useClearStoppedDownloads()
   const { confirmAction, confirmDialog } = useConfirmDialog()
 
   const { data: scheduledDownloads } = useScheduledDownloads()
@@ -30,14 +44,64 @@ export default function DownloadsPage() {
   const [activeTab, setActiveTab] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [inspectGid, setInspectGid] = useState<string | null>(null)
+  const [selectedGids, setSelectedGids] = useState<Set<string>>(() => new Set())
+  const [bulkRemoveOpen, setBulkRemoveOpen] = useState(false)
+  const [bulkMoveOpen, setBulkMoveOpen] = useState(false)
+  const lastAnchorGidRef = useRef<string | null>(null)
 
   const allDownloads = downloads || []
   const activeCount = allDownloads.filter((d) => d.status === 'active').length
   const waitingCount = allDownloads.filter((d) => d.status === 'waiting').length
+  const completedCount = allDownloads.filter((d) => d.status === 'complete').length
+  const failedCount = allDownloads.filter((d) => d.status === 'error').length
+  const removedCount = allDownloads.filter((d) => d.status === 'removed').length
+  const stoppedCount = completedCount + failedCount + removedCount
+  const stoppedTotalDisplay =
+    dlStats && dlStats.num_stopped > stoppedCount
+      ? String(dlStats.num_stopped)
+      : stoppedCount >= 1000
+        ? '1000+'
+        : String(stoppedCount)
   const queueItems = allDownloads.filter((d) => d.status === 'waiting' || d.status === 'paused')
   const maxConcurrent = settings?.max_concurrent_downloads ?? null
   const hasFreeSlot = maxConcurrent !== null ? activeCount < maxConcurrent : undefined
   const overLimit = maxConcurrent !== null && activeCount > maxConcurrent
+
+  // Prune stale GIDs on live 2s polling / WebSocket updates without touching active selections
+  useEffect(() => {
+    if (!downloads) return
+    const liveGids = new Set(downloads.map((d) => d.gid))
+    if (lastAnchorGidRef.current && !liveGids.has(lastAnchorGidRef.current)) {
+      lastAnchorGidRef.current = null
+    }
+    setSelectedGids((prev) => {
+      if (prev.size === 0) return prev
+      let changed = false
+      const next = new Set<string>()
+      for (const gid of prev) {
+        if (liveGids.has(gid)) {
+          next.add(gid)
+        } else {
+          changed = true
+        }
+      }
+      return changed ? next : prev
+    })
+  }, [downloads])
+
+  const handleViewChange = (nextView: 'queue' | 'history') => {
+    if (nextView === view) return
+    setView(nextView)
+    setSelectedGids(new Set())
+    lastAnchorGidRef.current = null
+  }
+
+  const handleTabChange = (nextTab: string) => {
+    if (nextTab === activeTab) return
+    setActiveTab(nextTab)
+    setSelectedGids(new Set())
+    lastAnchorGidRef.current = null
+  }
 
   const handleAdjustLimit = (delta: number) => {
     if (maxConcurrent === null || updateSettingsMutation.isPending) return
@@ -93,9 +157,196 @@ export default function DownloadsPage() {
     return true
   })
 
+  const visibleSelectedDownloads = filteredDownloads.filter((d) => selectedGids.has(d.gid))
+  const hiddenSelectedCount = Math.max(0, selectedGids.size - visibleSelectedDownloads.length)
+  const pausableItems = visibleSelectedDownloads.filter(
+    (d) => d.status === 'active' || d.status === 'waiting'
+  )
+  const resumableItems = visibleSelectedDownloads.filter((d) => d.status === 'paused')
+  const movableItems = visibleSelectedDownloads.filter((d) => d.status === 'complete')
+
+  const handleToggleSelect = (gid: string, shiftKey: boolean) => {
+    const nextChecked = !selectedGids.has(gid)
+    const anchor = lastAnchorGidRef.current
+
+    if (shiftKey && anchor) {
+      const anchorIdx = filteredDownloads.findIndex((d) => d.gid === anchor)
+      const targetIdx = filteredDownloads.findIndex((d) => d.gid === gid)
+      if (anchorIdx >= 0 && targetIdx >= 0) {
+        const [start, end] = anchorIdx < targetIdx ? [anchorIdx, targetIdx] : [targetIdx, anchorIdx]
+        setSelectedGids((prev) => {
+          const next = new Set(prev)
+          for (let i = start; i <= end; i += 1) {
+            if (nextChecked) next.add(filteredDownloads[i].gid)
+            else next.delete(filteredDownloads[i].gid)
+          }
+          return next
+        })
+        lastAnchorGidRef.current = gid
+        return
+      }
+    }
+
+    setSelectedGids((prev) => {
+      const next = new Set(prev)
+      if (nextChecked) next.add(gid)
+      else next.delete(gid)
+      return next
+    })
+    lastAnchorGidRef.current = gid
+  }
+
+  const handleToggleSelectAllVisible = () => {
+    const visibleGids = filteredDownloads.map((d) => d.gid)
+    const allSelected = visibleGids.length > 0 && visibleGids.every((gid) => selectedGids.has(gid))
+    setSelectedGids((prev) => {
+      const next = new Set(prev)
+      if (allSelected) {
+        for (const gid of visibleGids) next.delete(gid)
+      } else {
+        for (const gid of visibleGids) next.add(gid)
+      }
+      return next
+    })
+  }
+
+  const clearSelection = () => {
+    setSelectedGids(new Set())
+    lastAnchorGidRef.current = null
+  }
+
+  const applyBulkResultFeedback = (verbPast: string, res: BulkDownloadsResponse) => {
+    const failedGids = res.results.filter((r) => !r.ok).map((r) => r.gid)
+    const succeededGids = new Set(res.results.filter((r) => r.ok).map((r) => r.gid))
+    const firstError = res.results.find((r) => !r.ok && r.error)?.error || 'Operation failed'
+
+    if (res.failed === 0) {
+      toast.success(`${verbPast} ${res.succeeded} download${res.succeeded !== 1 ? 's' : ''}`)
+      setSelectedGids((prev) => {
+        const next = new Set(prev)
+        for (const gid of succeededGids) next.delete(gid)
+        return next
+      })
+      return
+    }
+
+    if (res.succeeded > 0) {
+      toast.warning(`${verbPast} ${res.succeeded} · ${res.failed} failed: ${firstError}`)
+      setSelectedGids(new Set(failedGids))
+      return
+    }
+
+    toast.error(`Failed to ${verbPast.toLowerCase()} ${res.failed}: ${firstError}`)
+  }
+
+  const handleBulkPause = async () => {
+    if (pausableItems.length === 0) return
+    try {
+      const res = await bulkActionMutation.mutateAsync({
+        action: 'pause',
+        gids: pausableItems.map((d) => d.gid),
+      })
+      applyBulkResultFeedback('Paused', res)
+    } catch (err) {
+      toast.error(`Bulk pause failed: ${errorDetail(err)}`)
+    }
+  }
+
+  const handleBulkResume = async () => {
+    if (resumableItems.length === 0) return
+    try {
+      const res = await bulkActionMutation.mutateAsync({
+        action: 'resume',
+        gids: resumableItems.map((d) => d.gid),
+      })
+      applyBulkResultFeedback('Resumed', res)
+    } catch (err) {
+      toast.error(`Bulk resume failed: ${errorDetail(err)}`)
+    }
+  }
+
+  const handleBulkRemoveConfirm = async (deleteFiles: boolean) => {
+    if (visibleSelectedDownloads.length === 0) return
+    try {
+      const res = await bulkActionMutation.mutateAsync({
+        action: 'remove',
+        gids: visibleSelectedDownloads.map((d) => d.gid),
+        delete_files: deleteFiles,
+      })
+      setBulkRemoveOpen(false)
+      applyBulkResultFeedback('Removed', res)
+    } catch (err) {
+      toast.error(`Bulk remove failed: ${errorDetail(err)}`)
+    }
+  }
+
+  const handleBulkMoveConfirm = async (dir: string, createDir: boolean) => {
+    if (movableItems.length === 0) return
+    try {
+      const res = await bulkActionMutation.mutateAsync({
+        action: 'move',
+        gids: movableItems.map((d) => d.gid),
+        dir,
+        create_dir: createDir,
+      })
+      setBulkMoveOpen(false)
+      applyBulkResultFeedback('Moved', res)
+    } catch (err) {
+      toast.error(`Bulk move failed: ${errorDetail(err)}`)
+    }
+  }
+
+  const handleClearStopped = async (statuses?: StoppedStatus[]) => {
+    const scopeLabel = !statuses
+      ? 'all completed, failed, and removed'
+      : statuses.includes('complete')
+        ? 'completed'
+        : 'failed'
+    const caveat =
+      !statuses && (stoppedCount >= 1000 || (dlStats && dlStats.num_stopped > stoppedCount))
+        ? ' Note: the queue table displays at most 1000 stopped items, but Clear All Stopped purges every stopped entry in aria2.'
+        : ''
+    const ok = await confirmAction({
+      title: !statuses
+        ? 'Clear All Stopped Entries?'
+        : statuses.includes('complete')
+          ? 'Clear Completed Entries?'
+          : 'Clear Failed Entries?',
+      description: `Remove ${scopeLabel} entries from aria2's queue list? Downloaded files on disk and Download History records will NOT be deleted.${caveat}`,
+      confirmLabel: 'Clear',
+      destructive: false,
+    })
+    if (!ok) return
+    try {
+      const res = await clearStoppedMutation.mutateAsync(statuses ? { statuses } : {})
+      if (res.failed > 0) {
+        toast.warning(`Cleared ${res.cleared} stopped entries (${res.failed} failed)`)
+      } else {
+        toast.success(`Cleared ${res.cleared} stopped entr${res.cleared !== 1 ? 'ies' : 'y'}`)
+      }
+    } catch (err) {
+      toast.error(`Failed to clear stopped entries: ${errorDetail(err)}`)
+    }
+  }
+
   return (
     <div className="space-y-6">
       {confirmDialog}
+      <BulkRemoveDialog
+        open={bulkRemoveOpen}
+        items={visibleSelectedDownloads}
+        busy={bulkActionMutation.isPending}
+        onOpenChange={setBulkRemoveOpen}
+        onConfirm={handleBulkRemoveConfirm}
+      />
+      <MoveToDirectoryDialog
+        open={bulkMoveOpen}
+        movableCount={movableItems.length}
+        skippedCount={visibleSelectedDownloads.length - movableItems.length}
+        busy={bulkActionMutation.isPending}
+        onOpenChange={setBulkMoveOpen}
+        onConfirm={handleBulkMoveConfirm}
+      />
       <DownloadDetailDrawer
         gid={inspectGid}
         open={Boolean(inspectGid)}
@@ -112,7 +363,7 @@ export default function DownloadsPage() {
           <div className="flex items-center bg-muted border border-border rounded-xl p-1 gap-1">
             <button
               type="button"
-              onClick={() => setView('queue')}
+              onClick={() => handleViewChange('queue')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                 view === 'queue' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-white'
               }`}
@@ -121,7 +372,7 @@ export default function DownloadsPage() {
             </button>
             <button
               type="button"
-              onClick={() => setView('history')}
+              onClick={() => handleViewChange('history')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                 view === 'history' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-white'
               }`}
@@ -179,12 +430,34 @@ export default function DownloadsPage() {
         <>
           <DownloadFilters
             activeTab={activeTab}
-            onTabChange={setActiveTab}
+            onTabChange={handleTabChange}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             onPauseAll={() => pauseAllMutation.mutate()}
             onResumeAll={() => resumeAllMutation.mutate()}
+            completedCount={completedCount}
+            failedCount={failedCount}
+            stoppedCount={stoppedCount}
+            stoppedTotalDisplay={stoppedTotalDisplay}
+            isClearingStopped={clearStoppedMutation.isPending}
+            onClearStopped={handleClearStopped}
           />
+
+          {selectedGids.size > 0 && (
+            <BulkActionsBar
+              visibleSelectedCount={visibleSelectedDownloads.length}
+              hiddenSelectedCount={hiddenSelectedCount}
+              pausableCount={pausableItems.length}
+              resumableCount={resumableItems.length}
+              movableCount={movableItems.length}
+              busy={bulkActionMutation.isPending}
+              onPause={handleBulkPause}
+              onResume={handleBulkResume}
+              onMove={() => setBulkMoveOpen(true)}
+              onRemove={() => setBulkRemoveOpen(true)}
+              onClearSelection={clearSelection}
+            />
+          )}
 
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-20 bg-card border border-border rounded-2xl">
@@ -195,6 +468,9 @@ export default function DownloadsPage() {
             <DownloadTable
               downloads={filteredDownloads}
               queueItems={queueItems}
+              selectedGids={selectedGids}
+              onToggleSelect={handleToggleSelect}
+              onToggleSelectAllVisible={handleToggleSelectAllVisible}
               hasFreeSlot={hasFreeSlot}
               onInspect={(d) => setInspectGid(d.gid)}
               onRequestDelete={handleRequestDelete}

@@ -1,14 +1,20 @@
 {
   "manifest_version": 3,
   "name": "Download Gateway",
-  "version": "2.1.0",
-  "description": "Send links, magnets, and page media to your Download Gateway server with live queue and VPN status",
+  "version": "2.2.0",
+  "description": "Send links, magnets, torrents, and page media to Download Gateway with optional download interception, scheduling, and live status badge",
   "permissions": [
     "activeTab",
     "contextMenus",
     "storage",
     "clipboardRead",
-    "scripting"
+    "scripting",
+    "downloads",
+    "alarms",
+    "notifications"
+  ],
+  "optional_permissions": [
+    "cookies"
   ],
   "optional_host_permissions": [
     "http://*/*",

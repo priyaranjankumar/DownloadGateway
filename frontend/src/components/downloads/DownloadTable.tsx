@@ -1,4 +1,4 @@
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { useEffect, useRef } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import DownloadRow from './DownloadRow'
 import { DownloadInfo } from '@/types/downloads'
@@ -7,6 +7,9 @@ import { Inbox } from 'lucide-react'
 interface DownloadTableProps {
   downloads: DownloadInfo[]
   queueItems: DownloadInfo[]
+  selectedGids: Set<string>
+  onToggleSelect: (gid: string, shiftKey: boolean) => void
+  onToggleSelectAllVisible: () => void
   hasFreeSlot?: boolean
   onInspect?: (download: DownloadInfo) => void
   onRequestDelete?: (download: DownloadInfo) => void
@@ -15,10 +18,25 @@ interface DownloadTableProps {
 export default function DownloadTable({
   downloads,
   queueItems,
+  selectedGids,
+  onToggleSelect,
+  onToggleSelectAllVisible,
   hasFreeSlot,
   onInspect,
   onRequestDelete,
 }: DownloadTableProps) {
+  const headerCheckboxRef = useRef<HTMLInputElement>(null)
+
+  const visibleSelectedCount = downloads.filter((d) => selectedGids.has(d.gid)).length
+  const allVisibleSelected = downloads.length > 0 && visibleSelectedCount === downloads.length
+  const someVisibleSelected = visibleSelectedCount > 0 && !allVisibleSelected
+
+  useEffect(() => {
+    if (headerCheckboxRef.current) {
+      headerCheckboxRef.current.indeterminate = someVisibleSelected
+    }
+  }, [someVisibleSelected])
+
   if (downloads.length === 0) {
     return (
       <Card className="glass border-border py-12">
@@ -39,17 +57,47 @@ export default function DownloadTable({
 
   return (
     <Card className="glass border-border overflow-hidden">
-      <ScrollArea className="w-full overflow-x-auto">
-        <table className="w-full border-collapse text-left min-w-[700px]">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Download queue table"
+        className="w-full overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      >
+        <table className="w-full text-left min-w-[760px]">
+          <caption className="sr-only">Download queue</caption>
           <thead>
             <tr className="border-b border-border bg-card text-muted-foreground text-xs font-bold uppercase tracking-wider select-none">
-              <th className="px-6 py-4">File Name</th>
-              <th className="px-6 py-4">Size</th>
-              <th className="px-6 py-4">Progress</th>
-              <th className="px-6 py-4">Speed</th>
-              <th className="px-6 py-4">ETA</th>
-              <th className="px-6 py-4">Status</th>
-              <th className="px-6 py-4 text-right">Actions</th>
+              <th
+                scope="col"
+                className="w-14 min-w-14 max-w-14 p-0 sticky left-0 z-30 border-b border-border"
+              >
+                <label className="flex items-center justify-center w-14 min-h-[44px] cursor-pointer select-none">
+                  <input
+                    ref={headerCheckboxRef}
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={onToggleSelectAllVisible}
+                    aria-label={
+                      allVisibleSelected
+                        ? 'Deselect all visible downloads'
+                        : 'Select all visible downloads'
+                    }
+                    className="size-4 accent-[var(--primary)] cursor-pointer"
+                  />
+                </label>
+              </th>
+              <th
+                scope="col"
+                className="px-6 py-4 sticky left-14 z-20 border-b border-border"
+              >
+                File Name
+              </th>
+              <th scope="col" className="px-6 py-4">Size</th>
+              <th scope="col" className="px-6 py-4">Progress</th>
+              <th scope="col" className="px-6 py-4">Speed</th>
+              <th scope="col" className="px-6 py-4">ETA</th>
+              <th scope="col" className="px-6 py-4">Status</th>
+              <th scope="col" className="px-6 py-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border bg-transparent">
@@ -73,6 +121,8 @@ export default function DownloadTable({
                 <DownloadRow
                   key={d.gid}
                   download={d}
+                  selected={selectedGids.has(d.gid)}
+                  onToggleSelect={onToggleSelect}
                   queuePosition={queuePosition}
                   moveUpTarget={moveUpTarget}
                   moveDownTarget={moveDownTarget}
@@ -84,7 +134,7 @@ export default function DownloadTable({
             })}
           </tbody>
         </table>
-      </ScrollArea>
+      </div>
     </Card>
   )
 }

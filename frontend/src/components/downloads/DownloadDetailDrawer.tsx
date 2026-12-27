@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
+import { SpeedLimitInput } from './SpeedLimitInput'
+import { redactHeaderLine } from '@/lib/download-options'
+import { DownloadOptions } from '@/types/downloads'
 import api, { errorDetail } from '@/lib/api'
 import { QUERY_KEYS } from '@/lib/constants'
 import { formatBytes, formatSpeed } from '@/lib/utils'
@@ -38,7 +40,28 @@ interface DetailResponse {
     downloadSpeed: string
     uploadSpeed: string
   }>
-  options: Record<string, string>
+  options: DownloadOptions
+}
+
+function parseAria2SpeedBytes(raw: string | string[] | undefined): number {
+  if (!raw || Array.isArray(raw)) return 0
+  const trimmed = raw.trim().toUpperCase()
+  if (!trimmed || trimmed === '0') return 0
+  const match = /^(\d+)([KM])?$/.exec(trimmed)
+  if (!match) return 0
+  const num = parseInt(match[1], 10)
+  if (match[2] === 'M') return num * 1024 * 1024
+  if (match[2] === 'K') return num * 1024
+  return num
+}
+
+function formatHeaderList(raw: string | string[] | undefined): string[] {
+  if (!raw) return []
+  const items = Array.isArray(raw) ? raw : raw.split(/\r?\n/)
+  return items
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map(redactHeaderLine)
 }
 
 export function DownloadDetailDrawer({
@@ -52,7 +75,10 @@ export function DownloadDetailDrawer({
 }) {
   const queryClient = useQueryClient()
   const [selectedIndexes, setSelectedIndexes] = useState<Set<string>>(new Set())
-  const [speedLimitKB, setSpeedLimitKB] = useState('')
+  const [filesDirty, setFilesDirty] = useState(false)
+  const [downloadLimitBytes, setDownloadLimitBytes] = useState(0)
+  const [uploadLimitBytes, setUploadLimitBytes] = useState(0)
+  const [limitsDirty, setLimitsDirty] = useState(false)
 
   const { data, isLoading } = useQuery<DetailResponse>({
     queryKey: ['downloads', 'detail', gid],
@@ -64,22 +90,38 @@ export function DownloadDetailDrawer({
     refetchInterval: open ? 3000 : false,
   })
 
+  // Reset dirty flags when switching tasks or closing the drawer
   useEffect(() => {
-    if (!data) return
+    setLimitsDirty(false)
+    setFilesDirty(false)
+  }, [gid, open])
+
+  useEffect(() => {
+    if (!data || filesDirty) return
     const next = new Set<string>()
     for (const f of data.files) {
       if (f.selected === 'true') next.add(f.index)
     }
     setSelectedIndexes(next)
-    const rawLimit = parseInt(data.options?.['max-download-limit'] || '0', 10)
-    setSpeedLimitKB(rawLimit > 0 ? String(Math.round(rawLimit / 1024)) : '')
-  }, [data?.status.gid])
+  }, [data, filesDirty])
+
+  useEffect(() => {
+    if (!data || limitsDirty) return
+    setDownloadLimitBytes(parseAria2SpeedBytes(data.options?.['max-download-limit']))
+    setUploadLimitBytes(parseAria2SpeedBytes(data.options?.['max-upload-limit']))
+  }, [data, limitsDirty])
 
   const updateOpts = useMutation({
     mutationFn: async (options: Record<string, string>) => {
       await api.post(`/downloads/${gid}/options`, { options })
     },
-    onSuccess: () => {
+    onSuccess: (_res, variables) => {
+      if ('max-download-limit' in variables || 'max-upload-limit' in variables) {
+        setLimitsDirty(false)
+      }
+      if ('select-file' in variables) {
+        setFilesDirty(false)
+      }
       queryClient.invalidateQueries({ queryKey: ['downloads', 'detail', gid] })
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOADS })
       toast.success('Download options updated')
@@ -90,6 +132,18 @@ export function DownloadDetailDrawer({
   const info = data?.status
   const pct =
     info && info.total_length > 0 ? (info.completed_length / info.total_length) * 100 : 0
+
+  const optOut = typeof data?.options?.out === 'string' ? data.options.out : ''
+  const optChecksum = typeof data?.options?.checksum === 'string' ? data.options.checksum : ''
+  const optSplit = typeof data?.options?.split === 'string' ? data.options.split : ''
+  const optMaxConn =
+    typeof data?.options?.['max-connection-per-server'] === 'string'
+      ? data.options['max-connection-per-server']
+      : ''
+  const optHeaders = formatHeaderList(data?.options?.header)
+  const hasCreationOptions = Boolean(
+    optOut || optChecksum || optSplit || optMaxConn || optHeaders.length > 0
+  )
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -143,34 +197,105 @@ export function DownloadDetailDrawer({
               )}
             </div>
 
-            {/* Per-download speed limit */}
-            <div className="space-y-2">
-              <label className="text-xs uppercase text-muted-foreground font-bold block">
-                Per-Task Download Limit (KB/s, empty = unlimited)
-              </label>
-              <div className="flex gap-2">
-                <Input
-                  type="number"
-                  min={0}
-                  value={speedLimitKB}
-                  onChange={(e) => setSpeedLimitKB(e.target.value)}
+            {/* Per-download speed limits */}
+            <div className="space-y-3 bg-muted/40 border border-border rounded-xl p-3">
+              <h4 className="text-xs uppercase text-muted-foreground font-bold">
+                Per-Task Speed Limits
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <SpeedLimitInput
+                  id="detail-max-dl-limit"
+                  label="Download Limit"
+                  valueBytes={downloadLimitBytes}
+                  onChangeBytes={(bytes) => {
+                    setLimitsDirty(true)
+                    setDownloadLimitBytes(bytes)
+                  }}
+                  emptyMeansUnlimited
                   placeholder="Unlimited"
-                  className="bg-muted border-border text-xs"
+                  labelClassName="text-xs font-semibold text-foreground block"
+                  defaultUnit="KB"
                 />
+                <SpeedLimitInput
+                  id="detail-max-ul-limit"
+                  label="Upload Limit"
+                  valueBytes={uploadLimitBytes}
+                  onChangeBytes={(bytes) => {
+                    setLimitsDirty(true)
+                    setUploadLimitBytes(bytes)
+                  }}
+                  emptyMeansUnlimited
+                  placeholder="Unlimited"
+                  labelClassName="text-xs font-semibold text-foreground block"
+                  defaultUnit="KB"
+                />
+              </div>
+              <div className="flex justify-end">
                 <Button
                   type="button"
                   size="sm"
                   disabled={updateOpts.isPending}
                   onClick={() => {
-                    const bytes = speedLimitKB.trim() ? Math.max(0, Number(speedLimitKB)) * 1024 : 0
-                    updateOpts.mutate({ 'max-download-limit': String(bytes) })
+                    updateOpts.mutate({
+                      'max-download-limit': String(Math.max(0, downloadLimitBytes)),
+                      'max-upload-limit': String(Math.max(0, uploadLimitBytes)),
+                    })
                   }}
-                  className="bg-primary text-primary-foreground text-xs cursor-pointer"
+                  className="bg-primary text-primary-foreground text-xs rounded-xl cursor-pointer"
                 >
-                  Apply
+                  Apply Limits
                 </Button>
               </div>
             </div>
+
+            {/* Read-only creation options */}
+            {hasCreationOptions && (
+              <div className="space-y-2 bg-muted/40 border border-border rounded-xl p-3">
+                <h4 className="text-xs uppercase text-muted-foreground font-bold">
+                  Task Options (Read-Only)
+                </h4>
+                <div className="grid grid-cols-1 gap-2">
+                  {optOut && (
+                    <div>
+                      <span className="text-[11px] uppercase text-muted-foreground font-bold block">Custom Filename</span>
+                      <span className="font-mono text-foreground break-all">{optOut}</span>
+                    </div>
+                  )}
+                  {optChecksum && (
+                    <div>
+                      <span className="text-[11px] uppercase text-muted-foreground font-bold block">Checksum</span>
+                      <span className="font-mono text-foreground break-all">{optChecksum}</span>
+                    </div>
+                  )}
+                  {(optSplit || optMaxConn) && (
+                    <div className="flex flex-wrap gap-4">
+                      {optSplit && (
+                        <div>
+                          <span className="text-[11px] uppercase text-muted-foreground font-bold block">Splits</span>
+                          <span className="font-mono text-foreground">{optSplit}</span>
+                        </div>
+                      )}
+                      {optMaxConn && (
+                        <div>
+                          <span className="text-[11px] uppercase text-muted-foreground font-bold block">Connections / Server</span>
+                          <span className="font-mono text-foreground">{optMaxConn}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {optHeaders.length > 0 && (
+                    <div>
+                      <span className="text-[11px] uppercase text-muted-foreground font-bold block">Custom Headers</span>
+                      <ul className="mt-1 space-y-0.5 font-mono text-foreground break-all">
+                        {optHeaders.map((line, i) => (
+                          <li key={`${i}-${line}`}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Files (with selective BT download) */}
             {data.files.length > 0 && (
@@ -208,7 +333,9 @@ export function DownloadDetailDrawer({
                           <input
                             type="checkbox"
                             checked={checked}
+                            className="size-4 accent-[var(--primary)] cursor-pointer"
                             onChange={() => {
+                              setFilesDirty(true)
                               setSelectedIndexes((prev) => {
                                 const next = new Set(prev)
                                 if (next.has(f.index)) next.delete(f.index)

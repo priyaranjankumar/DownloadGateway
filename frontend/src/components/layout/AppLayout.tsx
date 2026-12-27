@@ -136,21 +136,37 @@ export default function AppLayout() {
   }, [token, navigate, pauseAll])
 
   // Global drag-and-drop (.torrent queues download, .conf uploads VPN profile)
+  const isInsideDialog = (target: EventTarget | null) =>
+    target instanceof Element &&
+    Boolean(target.closest('[data-slot="dialog-content"], [data-slot="dialog-overlay"]'))
+
   const handleDragEnter = (e: React.DragEvent) => {
     if (!e.dataTransfer.types.includes('Files')) return
+    if (isInsideDialog(e.target)) {
+      dragDepth.current = 0
+      setDragActive(false)
+      return
+    }
     e.preventDefault()
     dragDepth.current += 1
     setDragActive(true)
   }
   const handleDragLeave = (e: React.DragEvent) => {
+    if (isInsideDialog(e.target)) return
     e.preventDefault()
     dragDepth.current = Math.max(0, dragDepth.current - 1)
     if (dragDepth.current === 0) setDragActive(false)
   }
   const handleDragOver = (e: React.DragEvent) => {
+    if (isInsideDialog(e.target)) return
     if (e.dataTransfer.types.includes('Files')) e.preventDefault()
   }
   const handleDrop = async (e: React.DragEvent) => {
+    if (isInsideDialog(e.target)) {
+      dragDepth.current = 0
+      setDragActive(false)
+      return
+    }
     e.preventDefault()
     dragDepth.current = 0
     setDragActive(false)

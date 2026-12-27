@@ -28,6 +28,8 @@ import { toast } from 'sonner'
 
 interface DownloadRowProps {
   download: DownloadInfo
+  selected: boolean
+  onToggleSelect: (gid: string, shiftKey: boolean) => void
   queuePosition?: number
   moveUpTarget?: number
   moveDownTarget?: number
@@ -38,6 +40,8 @@ interface DownloadRowProps {
 
 export default function DownloadRow({
   download,
+  selected,
+  onToggleSelect,
   queuePosition,
   moveUpTarget,
   moveDownTarget,
@@ -156,10 +160,42 @@ export default function DownloadRow({
   const IconComponent = getFileIcon(download.name)
   const isTransitioning = pauseMutation.isPending || resumeMutation.isPending || removeMutation.isPending
 
+  const displayLabel = download.name || download.gid
+
+  const stickyBg = selected
+    ? 'bg-[color-mix(in_oklab,var(--primary)_8%,var(--card))]'
+    : 'bg-card'
+
   return (
-    <tr className="border-b border-border hover:bg-muted transition-colors text-foreground text-xs">
+    <tr
+      data-state={selected ? 'selected' : undefined}
+      className={`group border-b border-border transition-colors text-foreground text-xs ${
+        selected ? 'bg-primary/[0.06]' : ''
+      }`}
+    >
+      {/* Selection Checkbox */}
+      <td
+        className={`w-14 min-w-14 max-w-14 p-0 sticky left-0 z-10 transition-colors group-hover:bg-[var(--surface-hover)] ${stickyBg}`}
+      >
+        <label className="flex items-center justify-center w-14 min-h-[44px] cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => {}}
+            onClick={(e) => {
+              if (e.shiftKey) {
+                window.getSelection()?.removeAllRanges()
+              }
+              onToggleSelect(download.gid, e.shiftKey)
+            }}
+            aria-label={`Select ${displayLabel}`}
+            className="size-4 accent-[var(--primary)] cursor-pointer"
+          />
+        </label>
+      </td>
+
       {/* File Icon & Name */}
-      <td className="px-6 py-4 font-medium text-slate-100 max-w-[280px]">
+      <td className={`px-6 py-4 font-medium text-slate-100 max-w-[280px] sticky left-14 z-10 transition-colors group-hover:bg-[var(--surface-hover)] ${stickyBg}`}>
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-muted border border-border text-muted-foreground shrink-0">
             <IconComponent className="w-4 h-4" />
@@ -224,6 +260,7 @@ export default function DownloadRow({
               onClick={handlePause}
               disabled={isTransitioning}
               title={download.status === 'waiting' ? 'Hold in queue' : 'Pause download'}
+              aria-label={download.status === 'waiting' ? `Hold ${displayLabel} in queue` : `Pause ${displayLabel}`}
               className="w-8 h-8 rounded-lg hover:bg-amber-500/10 text-amber-500 hover:text-amber-400 cursor-pointer"
             >
               <Pause className="w-4 h-4" />
@@ -235,6 +272,7 @@ export default function DownloadRow({
               onClick={handleResume}
               disabled={isTransitioning}
               title={hasFreeSlot === false ? 'Queue download (will start when a slot opens)' : 'Resume download'}
+              aria-label={`Resume ${displayLabel}`}
               className="w-8 h-8 rounded-lg hover:bg-emerald-500/10 text-emerald-500 hover:text-emerald-400 cursor-pointer"
             >
               <Play className="w-4 h-4" />
@@ -248,6 +286,7 @@ export default function DownloadRow({
             onClick={handleDelete}
             disabled={isTransitioning}
             title="Remove download"
+            aria-label={`Remove ${displayLabel}`}
             className="w-8 h-8 rounded-lg hover:bg-rose-500/10 text-rose-500 hover:text-rose-400 cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
@@ -262,6 +301,7 @@ export default function DownloadRow({
                 onClick={handleMoveUp}
                 disabled={moveUpTarget === undefined || moveUpTarget < 0 || moveMutation.isPending}
                 title="Move up in queue"
+                aria-label={`Move ${displayLabel} up in queue`}
                 className="w-8 h-8 rounded-lg hover:bg-accent text-muted-foreground hover:text-white disabled:opacity-20 cursor-pointer"
               >
                 <ArrowUp className="w-4 h-4" />
@@ -272,6 +312,7 @@ export default function DownloadRow({
                 onClick={handleMoveDown}
                 disabled={moveDownTarget === undefined || moveDownTarget < 0 || moveMutation.isPending}
                 title="Move down in queue"
+                aria-label={`Move ${displayLabel} down in queue`}
                 className="w-8 h-8 rounded-lg hover:bg-accent text-muted-foreground hover:text-white disabled:opacity-20 cursor-pointer"
               >
                 <ArrowDown className="w-4 h-4" />

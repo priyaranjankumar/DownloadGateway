@@ -1,3 +1,5 @@
+import { DownloadOptions } from './downloads'
+
 export interface ScheduledDownload {
   id: number
   uris: string
@@ -13,6 +15,6 @@ export interface ScheduledDownload {
 export interface CreateScheduleRequest {
   uris?: string[]
   torrent?: string
-  options?: Record<string, string>
+  options?: DownloadOptions
   schedule_at: string
 }
