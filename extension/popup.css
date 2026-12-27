@@ -891,6 +891,154 @@ input[type="search"] {
   background: var(--card-elevated);
 }
 
+.download-card.is-confirming-delete {
+  border-color: var(--red-border);
+  background: var(--red-soft);
+}
+
+.delete-confirm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.72rem 0.78rem;
+  border-radius: var(--radius-lg);
+  background: var(--card-elevated);
+  border: 1px solid var(--red-border);
+  box-shadow: var(--shadow-md);
+}
+
+.delete-confirm-card[hidden] {
+  display: none;
+}
+
+.delete-confirm-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.delete-confirm-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.delete-confirm-desc {
+  font-size: 0.7rem;
+  color: var(--fg-muted);
+  line-height: 1.35;
+}
+
+.delete-confirm-name {
+  padding: 0.36rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.delete-confirm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.48rem;
+  padding: 0.48rem 0.55rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.delete-confirm-check input[type="checkbox"] {
+  margin-top: 0.12rem;
+  width: 0.94rem;
+  height: 0.94rem;
+  flex-shrink: 0;
+  accent-color: var(--red);
+  cursor: pointer;
+}
+
+.delete-confirm-check-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  line-height: 1.32;
+}
+
+.delete-confirm-check-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.delete-confirm-check-sub {
+  font-size: 0.67rem;
+  color: var(--fg-muted);
+}
+
+.delete-confirm-check-sub code {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+}
+
+.delete-confirm-warning {
+  padding: 0.42rem 0.54rem;
+  border-radius: var(--radius-md);
+  background: var(--red-soft);
+  border: 1px solid var(--red-border);
+  color: var(--red);
+  font-size: 0.7rem;
+  line-height: 1.32;
+}
+
+.delete-confirm-warning[hidden] {
+  display: none;
+}
+
+.delete-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.46rem 0.78rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--red-border);
+  background: var(--red);
+  color: #11151d;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.14s ease, opacity 0.14s ease;
+}
+
+:root[data-theme="light"] .danger-btn {
+  color: #ffffff;
+}
+
+.danger-btn.compact {
+  padding: 0.34rem 0.68rem;
+  font-size: 0.73rem;
+}
+
+.danger-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.danger-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .card-top {
   display: flex;
   align-items: center;

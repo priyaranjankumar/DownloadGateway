@@ -28,6 +28,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   const filterPills = document.querySelectorAll('.filter-pill');
   const pauseAllBtn = document.getElementById('pauseAllBtn');
   const resumeAllBtn = document.getElementById('resumeAllBtn');
+  const deleteConfirmPanel = document.getElementById('deleteConfirmPanel');
+  const deleteConfirmDesc = document.getElementById('deleteConfirmDesc');
+  const deleteConfirmName = document.getElementById('deleteConfirmName');
+  const deleteConfirmFiles = document.getElementById('deleteConfirmFiles');
+  const deleteConfirmFilesLabel = document.getElementById('deleteConfirmFilesLabel');
+  const deleteConfirmWarning = document.getElementById('deleteConfirmWarning');
+  const deleteCancelBtn = document.getElementById('deleteCancelBtn');
+  const deleteConfirmBtn = document.getElementById('deleteConfirmBtn');
   const downloadsList = document.getElementById('downloadsList');
   const activityBadge = document.getElementById('activityBadge');
   const downSpeedEl = document.getElementById('downSpeed');
@@ -102,6 +110,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let activeTab = null;
   let activeFilter = 'all';
   let lastDownloads = [];
+  let pendingDeleteTarget = null;
+  let deleteBusy = false;
   let pendingForceSubmit = false;
   let addMode = isStandaloneTorrent ? 'torrent' : 'url';
   let torrentB64 = '';
@@ -209,7 +219,81 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  function syncDeleteConfirmState() {
+    if (!pendingDeleteTarget) return;
+    const checked = Boolean(deleteConfirmFiles.checked);
+    deleteConfirmWarning.hidden = !checked;
+    deleteConfirmFilesLabel.textContent = pendingDeleteTarget.isTorrent
+      ? 'Also delete file(s) from disk'
+      : 'Also delete file from disk';
+    deleteConfirmWarning.textContent = pendingDeleteTarget.isTorrent
+      ? 'Selected files on disk will be permanently deleted and cannot be recovered.'
+      : 'This file on disk will be permanently deleted and cannot be recovered.';
+    if (deleteBusy) {
+      deleteConfirmBtn.textContent = 'Removing…';
+    } else if (checked) {
+      deleteConfirmBtn.textContent = pendingDeleteTarget.isTorrent
+        ? 'Remove & Delete Files'
+        : 'Remove & Delete File';
+    } else {
+      deleteConfirmBtn.textContent = 'Remove';
+    }
+    deleteConfirmFiles.disabled = deleteBusy;
+    deleteCancelBtn.disabled = deleteBusy;
+    deleteConfirmBtn.disabled = deleteBusy;
+  }
+
+  function closeDeleteConfirm() {
+    if (deleteBusy) return;
+    pendingDeleteTarget = null;
+    deleteConfirmFiles.checked = false;
+    deleteConfirmWarning.hidden = true;
+    deleteConfirmPanel.hidden = true;
+    renderDownloads(lastDownloads);
+  }
+
+  function openDeleteConfirm(target) {
+    if (deleteBusy) return;
+    pendingDeleteTarget = target;
+    const statusLabel = target.status === 'waiting' ? 'queued' : target.status;
+    deleteConfirmDesc.textContent = `Status: ${statusLabel}. Download History records will not be deleted.`;
+    deleteConfirmName.textContent = target.name || target.gid;
+    deleteConfirmName.title = target.name || target.gid;
+    deleteConfirmFiles.checked = false;
+    syncDeleteConfirmState();
+    deleteConfirmPanel.hidden = false;
+    renderDownloads(lastDownloads);
+    deleteCancelBtn.focus();
+  }
+
+  deleteConfirmFiles.addEventListener('change', syncDeleteConfirmState);
+  deleteCancelBtn.addEventListener('click', closeDeleteConfirm);
+  deleteConfirmBtn.addEventListener('click', async () => {
+    if (!pendingDeleteTarget || deleteBusy) return;
+    const target = pendingDeleteTarget;
+    const deleteFiles = Boolean(deleteConfirmFiles.checked);
+    deleteBusy = true;
+    syncDeleteConfirmState();
+    const ok = await controlDownload(target.gid, 'delete', { deleteFiles });
+    deleteBusy = false;
+    if (ok) {
+      closeDeleteConfirm();
+    } else {
+      syncDeleteConfirmState();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !deleteConfirmPanel.hidden && !deleteBusy) {
+      e.preventDefault();
+      closeDeleteConfirm();
+    }
+  });
+
   function switchTab(tabId) {
+    if (tabId !== 'activityTab' && !deleteConfirmPanel.hidden && !deleteBusy) {
+      closeDeleteConfirm();
+    }
     navTabs.forEach((t) => {
       const active = t.getAttribute('data-tab') === tabId;
       t.classList.toggle('active', active);
@@ -1677,6 +1761,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const card = document.createElement('div');
       card.className = 'download-card';
+      if (pendingDeleteTarget && pendingDeleteTarget.gid === gid) {
+        card.classList.add('is-confirming-delete');
+      }
 
       const top = document.createElement('div');
       top.className = 'card-top';
@@ -1713,7 +1800,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       delBtn.title = 'Remove';
       delBtn.setAttribute('aria-label', `Remove ${name}`);
       delBtn.textContent = '✕';
-      delBtn.addEventListener('click', () => controlDownload(gid, 'delete'));
+      delBtn.addEventListener('click', () =>
+        openDeleteConfirm({
+          gid,
+          name,
+          status,
+          isTorrent: Boolean(d.is_torrent ?? d.bittorrent),
+        })
+      );
 
       actions.appendChild(toggleBtn);
       actions.appendChild(delBtn);
@@ -1754,27 +1848,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  async function controlDownload(gid, action) {
+  async function controlDownload(gid, action, options = {}) {
     const encoded = encodeURIComponent(gid);
+    const deleteFiles = Boolean(options.deleteFiles);
     try {
-      const res = await fetch(
+      const url =
         action === 'delete'
-          ? `${gatewayUrl}/api/downloads/${encoded}`
-          : `${gatewayUrl}/api/downloads/${encoded}/${action}`,
-        {
-          method: action === 'delete' ? 'DELETE' : 'POST',
-          headers: authHeaders(),
-        }
-      );
+          ? `${gatewayUrl}/api/downloads/${encoded}${deleteFiles ? '?delete_files=true' : ''}`
+          : `${gatewayUrl}/api/downloads/${encoded}/${action}`;
+      const res = await fetch(url, {
+        method: action === 'delete' ? 'DELETE' : 'POST',
+        headers: authHeaders(),
+      });
       if (!res.ok) {
         showActivityError(await parseApiError(res));
-        return;
+        return false;
       }
       showActivityError('');
       await fetchDownloads();
       notifyBadgeRefresh();
+      return true;
     } catch (err) {
       showActivityError(`Network error: ${err.message}`);
+      return false;
     }
   }
 

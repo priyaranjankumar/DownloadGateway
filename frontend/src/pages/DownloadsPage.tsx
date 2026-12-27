@@ -45,6 +45,7 @@ export default function DownloadsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [inspectGid, setInspectGid] = useState<string | null>(null)
   const [selectedGids, setSelectedGids] = useState<Set<string>>(() => new Set())
+  const [singleRemoveItem, setSingleRemoveItem] = useState<DownloadInfo | null>(null)
   const [bulkRemoveOpen, setBulkRemoveOpen] = useState(false)
   const [bulkMoveOpen, setBulkMoveOpen] = useState(false)
   const lastAnchorGidRef = useRef<string | null>(null)
@@ -121,18 +122,19 @@ export default function DownloadsPage() {
     )
   }
 
-  const handleRequestDelete = async (download: DownloadInfo) => {
-    const ok = await confirmAction({
-      title: 'Remove Download?',
-      description: `Remove "${download.name || download.gid}" from the queue?`,
-      confirmLabel: 'Remove',
-    })
-    if (!ok) return
-    toast.promise(removeMutation.mutateAsync(download.gid), {
-      loading: 'Deleting task...',
-      success: 'Task removed',
-      error: (err) => errorDetail(err),
-    })
+  const handleRequestDelete = (download: DownloadInfo) => {
+    setBulkRemoveOpen(false)
+    setSingleRemoveItem(download)
+  }
+
+  const handleSingleRemoveConfirm = async (download: DownloadInfo, deleteFiles: boolean) => {
+    try {
+      await removeMutation.mutateAsync({ gid: download.gid, deleteFiles })
+      setSingleRemoveItem(null)
+      toast.success(deleteFiles ? 'Task and file(s) deleted' : 'Task removed')
+    } catch (err) {
+      toast.error(errorDetail(err))
+    }
   }
 
   const handleCancelSchedule = (id: number) => {
@@ -333,11 +335,22 @@ export default function DownloadsPage() {
     <div className="space-y-6">
       {confirmDialog}
       <BulkRemoveDialog
-        open={bulkRemoveOpen}
-        items={visibleSelectedDownloads}
-        busy={bulkActionMutation.isPending}
-        onOpenChange={setBulkRemoveOpen}
-        onConfirm={handleBulkRemoveConfirm}
+        open={Boolean(singleRemoveItem) || bulkRemoveOpen}
+        items={singleRemoveItem ? [singleRemoveItem] : visibleSelectedDownloads}
+        busy={singleRemoveItem ? removeMutation.isPending : bulkActionMutation.isPending}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSingleRemoveItem(null)
+            setBulkRemoveOpen(false)
+          }
+        }}
+        onConfirm={(deleteFiles) => {
+          if (singleRemoveItem) {
+            void handleSingleRemoveConfirm(singleRemoveItem, deleteFiles)
+          } else {
+            void handleBulkRemoveConfirm(deleteFiles)
+          }
+        }}
       />
       <MoveToDirectoryDialog
         open={bulkMoveOpen}

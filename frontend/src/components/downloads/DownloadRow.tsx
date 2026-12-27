@@ -89,7 +89,7 @@ export default function DownloadRow({
       onRequestDelete(download)
       return
     }
-    toast.promise(removeMutation.mutateAsync(download.gid), {
+    toast.promise(removeMutation.mutateAsync({ gid: download.gid, deleteFiles: false }), {
       loading: 'Deleting task...',
       success: 'Task removed',
       error: 'Failed to delete task',

@@ -104,15 +104,24 @@ export function useResumeDownload() {
 
 export function useRemoveDownload() {
   const queryClient = useQueryClient()
-  return useMutation<any, Error, string>({
-    mutationFn: async (gid) => {
-      const { data } = await api.delete(`/downloads/${gid}`)
+  return useMutation<
+    { status: string; gid: string; deleted_files?: number },
+    Error,
+    { gid: string; deleteFiles?: boolean }
+  >({
+    mutationFn: async ({ gid, deleteFiles = false }) => {
+      const { data } = await api.delete(`/downloads/${gid}`, {
+        params: deleteFiles ? { delete_files: true } : undefined,
+      })
       return data
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOADS })
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOAD_STATS })
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOWNLOAD_HISTORY })
+      if (variables.deleteFiles) {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.FILES })
+      }
     },
   })
 }

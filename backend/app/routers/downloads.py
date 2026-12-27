@@ -84,30 +84,34 @@ def _delete_single_entry(
     roots: list[Path],
     *,
     file_only: bool = False,
-) -> None:
+) -> bool:
     """Safely delete a file, directory tree, or symlink strictly inside *src_dir*."""
     parent_resolved = candidate.parent.resolve()
     if parent_resolved != src_dir and not parent_resolved.is_relative_to(src_dir):
-        return
+        return False
     if candidate.is_symlink():
         if candidate not in roots and candidate != src_dir:
             candidate.unlink(missing_ok=True)
-        return
+            return True
+        return False
     try:
         resolved = candidate.resolve()
     except OSError:
-        return
+        return False
     if resolved == src_dir or resolved in roots or not resolved.is_relative_to(src_dir):
-        return
+        return False
     if resolved.is_file():
         resolved.unlink(missing_ok=True)
-    elif not file_only and resolved.is_dir():
+        return True
+    if not file_only and resolved.is_dir():
+        deleted_any = False
         for dirpath, dirnames, filenames in os.walk(resolved, topdown=False, followlinks=False):
             base = Path(dirpath)
             for fname in filenames:
                 fp = base / fname
                 try:
                     fp.unlink(missing_ok=True)
+                    deleted_any = True
                 except OSError:
                     pass
             for dname in dirnames:
@@ -115,6 +119,7 @@ def _delete_single_entry(
                 try:
                     if dp.is_symlink():
                         dp.unlink(missing_ok=True)
+                        deleted_any = True
                     else:
                         dp.rmdir()
                 except OSError:
@@ -123,14 +128,37 @@ def _delete_single_entry(
             resolved.rmdir()
         except OSError:
             pass
+        return deleted_any
+    return False
 
 
-def _remove_paths_sync(raw_dir: str, file_paths: list[str], is_torrent: bool) -> None:
-    """Remove downloaded files (and ``.aria2`` control files) without following symlinks."""
+def _select_removable_file_paths(files: list[dict[str, Any]]) -> list[str]:
+    """Return exact file paths safe to delete for a download."""
+    if len(files) <= 1:
+        return [str(f["path"]) for f in files if f.get("path")]
+
+    selected_paths: list[str] = []
+    for f in files:
+        raw_path = f.get("path")
+        if not raw_path:
+            continue
+        is_selected = str(f.get("selected", "true")).lower() == "true"
+        try:
+            completed_len = int(f.get("completedLength") or 0)
+        except (TypeError, ValueError):
+            completed_len = 0
+        if is_selected or completed_len > 0:
+            selected_paths.append(str(raw_path))
+    return selected_paths
+
+
+def _remove_paths_sync(raw_dir: str, file_paths: list[str], is_torrent: bool) -> int:
+    """Remove only exact downloaded files (and ``.aria2`` control files) without following symlinks."""
     src_dir = Path(validate_download_dir(raw_dir)).resolve()
     roots = [r.resolve() for r in allowed_download_roots()]
     parents_to_prune: set[Path] = set()
     torrent_top_levels: set[str] = set()
+    deleted_count = 0
 
     for raw_fp in file_paths:
         p = Path(os.path.normpath(raw_fp))
@@ -144,10 +172,12 @@ def _remove_paths_sync(raw_dir: str, file_paths: list[str], is_torrent: bool) ->
                     torrent_top_levels.add(rel.parts[0])
             except (OSError, ValueError):
                 pass
-        _delete_single_entry(p, src_dir, roots)
-        _delete_single_entry(
+        if _delete_single_entry(p, src_dir, roots, file_only=True):
+            deleted_count += 1
+        if _delete_single_entry(
             Path(os.path.normpath(f"{raw_fp}.aria2")), src_dir, roots, file_only=True
-        )
+        ):
+            deleted_count += 1
         if is_torrent:
             parents_to_prune.add(p.parent)
 
@@ -159,7 +189,8 @@ def _remove_paths_sync(raw_dir: str, file_paths: list[str], is_torrent: bool) ->
             and "\\" not in top_folder
         ):
             top_sidecar = Path(os.path.normpath(f"{src_dir / top_folder}.aria2"))
-            _delete_single_entry(top_sidecar, src_dir, roots, file_only=True)
+            if _delete_single_entry(top_sidecar, src_dir, roots, file_only=True):
+                deleted_count += 1
 
     for start_parent in sorted(parents_to_prune, key=lambda item: len(item.parts), reverse=True):
         cur = start_parent
@@ -175,6 +206,8 @@ def _remove_paths_sync(raw_dir: str, file_paths: list[str], is_torrent: bool) ->
             except OSError:
                 break
             cur = cur.parent
+
+    return deleted_count
 
 
 def _assert_no_escaping_symlinks(folder: Path, src_dir: Path) -> None:
@@ -285,7 +318,7 @@ async def _remove_one_download(
     gid: str,
     *,
     delete_files: bool = False,
-) -> str:
+) -> tuple[str, int]:
     """Remove a single download from aria2 and optionally delete its sandboxed files."""
     raw_dir: str | None = None
     file_paths: list[str] = []
@@ -297,19 +330,21 @@ async def _remove_one_download(
     except Exception:
         info = None
 
+    was_live = info is not None and info["status"] in ("active", "waiting", "paused")
+
     if delete_files and info is not None:
         raw_dir = info.get("dir")
         is_torrent = bool(info.get("is_torrent"))
         try:
             files = await client.get_files(gid)
-            file_paths = [str(f["path"]) for f in files if f.get("path")]
+            file_paths = _select_removable_file_paths(files)
         except Exception:
             file_paths = []
 
     try:
         if info is None:
             raise RuntimeError("status unavailable")
-        if info["status"] in ("active", "waiting", "paused"):
+        if was_live:
             await client.remove(gid)
         else:
             await client.remove_download_result(gid)
@@ -323,9 +358,46 @@ async def _remove_one_download(
         if not removed:
             await client.force_remove(gid)
 
+    post_info: dict[str, Any] | None = None
+    if delete_files and was_live:
+        for attempt in range(10):
+            try:
+                post_info = await client.tell_status(gid)
+            except Exception:
+                post_info = None
+                break
+            if post_info.get("status") not in ("active", "waiting", "paused"):
+                break
+            if attempt == 4:
+                try:
+                    await client.force_remove(gid)
+                except Exception:
+                    pass
+            await asyncio.sleep(0.05)
+
+        if not file_paths:
+            try:
+                files = await client.get_files(gid)
+                file_paths = _select_removable_file_paths(files)
+            except Exception:
+                file_paths = []
+
+    deleted_count = 0
     if delete_files and raw_dir and file_paths:
-        await asyncio.to_thread(_remove_paths_sync, raw_dir, file_paths, is_torrent)
-    return "removed"
+        deleted_count = await asyncio.to_thread(_remove_paths_sync, raw_dir, file_paths, is_torrent)
+
+    if (
+        delete_files
+        and was_live
+        and post_info is not None
+        and post_info.get("status") in ("complete", "error", "removed")
+    ):
+        try:
+            await client.remove_download_result(gid)
+        except Exception:
+            pass
+
+    return "removed", deleted_count
 
 @router.get("", response_model=list[DownloadInfo])
 async def list_downloads(
@@ -649,7 +721,9 @@ async def bulk_download_action(
                 succeeded += 1
                 results.append(BulkItemResult(gid=gid, ok=True, status="active"))
             elif req.action == "remove":
-                st = await _remove_one_download(client, gid, delete_files=req.delete_files)
+                st, _deleted_files = await _remove_one_download(
+                    client, gid, delete_files=req.delete_files
+                )
                 succeeded += 1
                 results.append(BulkItemResult(gid=gid, ok=True, status=st))
             else:
@@ -937,8 +1011,8 @@ async def remove_download(
 ):
     """Remove a download. Stops active downloads first; optionally deletes files."""
     try:
-        await _remove_one_download(client, gid, delete_files=delete_files)
-        return {"status": "removed", "gid": gid}
+        _st, deleted_files = await _remove_one_download(client, gid, delete_files=delete_files)
+        return {"status": "removed", "gid": gid, "deleted_files": deleted_files}
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -593,6 +593,90 @@ class AdvancedBulkExtensionTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(side_a.exists())
         self.assertTrue(side_b.exists())
 
+    def test_single_delete_options_incomplete_aria2_and_strict_file_only_safety(self):
+        # 1. Default delete (delete_files=false) preserves file and .aria2 control file
+        keep_file = self.primary / "keep-me.iso"
+        keep_file.write_bytes(b"iso")
+        keep_sidecar = self.primary / "keep-me.iso.aria2"
+        keep_sidecar.write_bytes(b"ctrl")
+        self.aria2.tell_status.return_value = {
+            "gid": "g-keep", "status": "complete", "dir": str(self.primary), "is_torrent": False
+        }
+        self.aria2.get_files.return_value = [{"path": str(keep_file)}]
+        r_soft = self.client.delete("/api/downloads/g-keep")
+        self.assertEqual(r_soft.status_code, 200)
+        self.assertEqual(r_soft.json()["deleted_files"], 0)
+        self.assertTrue(keep_file.exists())
+        self.assertTrue(keep_sidecar.exists())
+
+        # 2. Active/incomplete download with delete_files=true stops first, waits until stopped,
+        #    deletes exact file + .aria2, clears stopped result, and leaves sibling file/folder intact.
+        shared_dir = self.primary / "shared"
+        shared_dir.mkdir()
+        part_file = shared_dir / "ubuntu.iso"
+        part_file.write_bytes(b"partial")
+        part_sidecar = shared_dir / "ubuntu.iso.aria2"
+        part_sidecar.write_bytes(b"ctrl")
+        sibling = shared_dir / "other-file.txt"
+        sibling.write_text("leave-me-alone")
+
+        self.aria2.tell_status.side_effect = [
+            {"gid": "g-act", "status": "active", "dir": str(self.primary), "is_torrent": False},
+            {"gid": "g-act", "status": "active", "dir": str(self.primary), "is_torrent": False},
+            {"gid": "g-act", "status": "removed", "dir": str(self.primary), "is_torrent": False},
+        ]
+        self.aria2.get_files.return_value = [{"path": str(part_file), "selected": "true", "completedLength": "7"}]
+        self.aria2.remove_download_result.reset_mock()
+
+        r_act = self.client.delete("/api/downloads/g-act?delete_files=true")
+        self.assertEqual(r_act.status_code, 200)
+        self.assertEqual(r_act.json()["deleted_files"], 2)
+        self.assertFalse(part_file.exists())
+        self.assertFalse(part_sidecar.exists())
+        self.assertTrue(sibling.exists())
+        self.assertTrue(shared_dir.is_dir())
+        self.aria2.remove.assert_awaited_with("g-act")
+        self.aria2.remove_download_result.assert_awaited_with("g-act")
+
+        # 3. Directory path in get_files is never recursively deleted (file_only=True)
+        self.aria2.tell_status.side_effect = None
+        dir_target = self.primary / "whole-folder"
+        dir_target.mkdir()
+        nested = dir_target / "precious.bin"
+        nested.write_bytes(b"keep")
+        self.aria2.tell_status.return_value = {
+            "gid": "g-dir", "status": "complete", "dir": str(self.primary), "is_torrent": False
+        }
+        self.aria2.get_files.return_value = [{"path": str(dir_target)}]
+        r_dir = self.client.delete("/api/downloads/g-dir?delete_files=true")
+        self.assertEqual(r_dir.status_code, 200)
+        self.assertEqual(r_dir.json()["deleted_files"], 0)
+        self.assertTrue(nested.exists())
+
+        # 4. Multi-file torrent skips deselected 0-byte file and keeps non-empty parent folder
+        tor_dir = self.primary / "PartialTor"
+        tor_dir.mkdir()
+        wanted = tor_dir / "wanted.mkv"
+        wanted.write_bytes(b"video")
+        skipped = tor_dir / "existing-unselected.txt"
+        skipped.write_text("preexisting")
+        tor_sidecar = self.primary / "PartialTor.aria2"
+        tor_sidecar.write_bytes(b"ctrl")
+        self.aria2.tell_status.return_value = {
+            "gid": "g-ptor", "status": "paused", "dir": str(self.primary), "is_torrent": True
+        }
+        self.aria2.get_files.return_value = [
+            {"path": str(wanted), "selected": "true", "completedLength": "5"},
+            {"path": str(skipped), "selected": "false", "completedLength": "0"},
+        ]
+        r_ptor = self.client.delete("/api/downloads/g-ptor?delete_files=true")
+        self.assertEqual(r_ptor.status_code, 200)
+        self.assertEqual(r_ptor.json()["deleted_files"], 2)
+        self.assertFalse(wanted.exists())
+        self.assertFalse(tor_sidecar.exists())
+        self.assertTrue(skipped.exists())
+        self.assertTrue(tor_dir.is_dir())
+
     def test_bulk_move_rules_deferred_mkdir_and_escaping_symlink(self):
         # Active/waiting/paused/error/seeding rejected AND dest_dir is NOT created!
         deferred_dest = self.extra / "never_created"

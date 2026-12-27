@@ -232,6 +232,28 @@
 
       <div id="activityError" class="message-banner error" role="alert"></div>
 
+      <div id="deleteConfirmPanel" class="delete-confirm-card" role="alertdialog" aria-labelledby="deleteConfirmTitle" aria-describedby="deleteConfirmDesc" hidden>
+        <div class="delete-confirm-head">
+          <div id="deleteConfirmTitle" class="delete-confirm-title">Remove download?</div>
+          <div id="deleteConfirmDesc" class="delete-confirm-desc"></div>
+        </div>
+        <div id="deleteConfirmName" class="delete-confirm-name"></div>
+        <label class="delete-confirm-check" for="deleteConfirmFiles">
+          <input type="checkbox" id="deleteConfirmFiles">
+          <span class="delete-confirm-check-copy">
+            <span id="deleteConfirmFilesLabel" class="delete-confirm-check-title">Also delete file(s) from disk</span>
+            <span class="delete-confirm-check-sub">Removes only the selected file(s) and <code>.aria2</code> metadata inside configured download folders. Other files and non-empty folders are kept.</span>
+          </span>
+        </label>
+        <div id="deleteConfirmWarning" class="delete-confirm-warning" hidden>
+          Selected file(s) on disk will be permanently deleted and cannot be recovered.
+        </div>
+        <div class="delete-confirm-actions">
+          <button id="deleteCancelBtn" type="button" class="secondary-btn compact">Cancel</button>
+          <button id="deleteConfirmBtn" type="button" class="danger-btn compact">Remove</button>
+        </div>
+      </div>
+
       <div id="downloadsList" class="downloads-list">
         <div class="empty-state">
           <div class="empty-icon" aria-hidden="true">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import {
   Dialog,
@@ -27,10 +27,15 @@ export function BulkRemoveDialog({
   onConfirm,
 }: BulkRemoveDialogProps) {
   const [deleteFiles, setDeleteFiles] = useState(false)
+  const checkboxId = useId()
 
   useEffect(() => {
     if (!open) setDeleteFiles(false)
   }, [open])
+
+  const isSingle = items.length === 1
+  const singleItem = isSingle ? items[0] : null
+  const isSingleTorrent = Boolean(singleItem?.is_torrent)
 
   const activeCount = items.filter((d) => d.status === 'active' || d.status === 'waiting').length
   const pausedCount = items.filter((d) => d.status === 'paused').length
@@ -41,6 +46,12 @@ export function BulkRemoveDialog({
   if (pausedCount > 0) summaryParts.push(`${pausedCount} paused`)
   if (stoppedCount > 0) summaryParts.push(`${stoppedCount} stopped`)
 
+  const singleStatusLabel = singleItem
+    ? singleItem.status === 'waiting'
+      ? 'queued'
+      : singleItem.status
+    : ''
+
   const previewItems = items.slice(0, 5)
   const remaining = items.length - previewItems.length
 
@@ -49,10 +60,14 @@ export function BulkRemoveDialog({
       <DialogContent className="glass border-border sm:max-w-md text-foreground">
         <DialogHeader>
           <DialogTitle className="text-white font-bold">
-            Remove {items.length} download{items.length !== 1 ? 's' : ''}?
+            {isSingle
+              ? 'Remove download?'
+              : `Remove ${items.length} download${items.length !== 1 ? 's' : ''}?`}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            {summaryParts.join(', ')}. Download History records will not be deleted.
+            {isSingle
+              ? `Status: ${singleStatusLabel}. Download History records will not be deleted.`
+              : `${summaryParts.join(', ')}. Download History records will not be deleted.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -71,11 +86,11 @@ export function BulkRemoveDialog({
           )}
 
           <label
-            htmlFor="bulk-remove-delete-files"
+            htmlFor={checkboxId}
             className="flex items-start gap-2.5 p-3 rounded-xl border border-border bg-muted/60 cursor-pointer min-h-[44px]"
           >
             <input
-              id="bulk-remove-delete-files"
+              id={checkboxId}
               type="checkbox"
               checked={deleteFiles}
               disabled={busy}
@@ -84,10 +99,12 @@ export function BulkRemoveDialog({
             />
             <span className="leading-snug">
               <span className="font-semibold text-foreground block">
-                Also delete downloaded files from disk
+                {isSingle && !isSingleTorrent
+                  ? 'Also delete file from disk'
+                  : 'Also delete file(s) from disk'}
               </span>
               <span className="text-muted-foreground">
-                Removes associated files and <code className="font-mono">.aria2</code> metadata inside configured download folders.
+                Removes only the selected file(s) and <code className="font-mono">.aria2</code> metadata inside configured download folders. Other files and non-empty folders are kept.
               </span>
             </span>
           </label>
@@ -95,7 +112,11 @@ export function BulkRemoveDialog({
           {deleteFiles && (
             <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-rose-400">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>Files on disk will be permanently deleted and cannot be recovered.</span>
+              <span>
+                {isSingle && !isSingleTorrent
+                  ? 'This file on disk will be permanently deleted and cannot be recovered.'
+                  : 'Selected files on disk will be permanently deleted and cannot be recovered.'}
+              </span>
             </div>
           )}
         </div>
@@ -119,9 +140,15 @@ export function BulkRemoveDialog({
           >
             {busy
               ? 'Removing…'
-              : deleteFiles
-                ? `Remove & Delete Files (${items.length})`
-                : `Remove (${items.length})`}
+              : isSingle
+                ? deleteFiles
+                  ? isSingleTorrent
+                    ? 'Remove & Delete Files'
+                    : 'Remove & Delete File'
+                  : 'Remove'
+                : deleteFiles
+                  ? `Remove & Delete Files (${items.length})`
+                  : `Remove (${items.length})`}
           </Button>
         </DialogFooter>
       </DialogContent>
