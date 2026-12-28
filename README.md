@@ -11,7 +11,9 @@
   <img alt="React 19" src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
   <img alt="WireGuard" src="https://img.shields.io/badge/WireGuard-88171A?style=for-the-badge&logo=wireguard&logoColor=white" />
-  <img alt="Chrome Extension MV3" src="https://img.shields.io/badge/Extension-MV3_v2.2.0-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" />
+  <a href="https://chromewebstore.google.com/detail/download-gateway/jcannfkjncbbcaobogieccppnahpjlcf">
+    <img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome_Web_Store-v2.2.0-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" />
+  </a>
   <a href="https://buymeacoffee.com/priyaranjankumar">
     <img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" />
   </a>
@@ -187,13 +189,23 @@ for f in extension/*.js; do node --check "$f"; done
 
 ## Chrome Extension
 
+Install **Download Gateway** (`v2.2.0`) directly from the [Chrome Web Store](https://chromewebstore.google.com/detail/download-gateway/jcannfkjncbbcaobogieccppnahpjlcf).
+
+### Setup
+
+1. In the **Download Gateway web UI**, go to **Settings → Browser Extension & API Tokens** and create a revocable API token.
+2. Click the extension icon → **⚙ Settings**, enter your **Gateway URL** (e.g. `https://downloads.example.com` or `http://192.0.2.10:8000`) and paste your token, then click **Test Connection** and **Save Settings**.
+3. *(Optional)* Under **Notifications & Nudges**, click **Allow on all websites** so the floating toast card appears directly beneath the extension icon on any `http`/`https` tab (without granting cookie access). Grant **Cookie access** separately only if you want `HttpOnly` cookies forwarded to your server.
+
+<details>
+<summary>Load unpacked (local development)</summary>
+
 The extension lives in [`extension/`](extension/) with no build step required.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and select the `extension/` folder.
-3. In the **Download Gateway web UI**, go to **Settings → Browser Extension & API Tokens** and create a revocable API token.
-4. Click the extension icon → **⚙ Settings**, enter your **Gateway URL** (e.g. `https://downloads.example.com` or `http://192.0.2.10:8000`) and paste your token, then click **Test Connection** and **Save Settings**.
-5. *(Optional)* Under **Notifications & Nudges**, click **Allow on all websites** so the floating toast card appears directly beneath the extension icon on any `http`/`https` tab (without granting cookie access). Grant **Cookie access** separately only if you want `HttpOnly` cookies forwarded to your server.
+
+</details>
 
 > **Tip:** Press `Ctrl/⌘+S` on the extension settings page to save quickly, and use **Open in tab** on the `.torrent` view if your OS file picker closes popups on focus loss.
 
@@ -215,7 +227,7 @@ Production configuration lives in `/etc/download-gateway/config.env` (all keys u
 | `DG_WIREGUARD_INTERFACE` | `wg0` | WireGuard interface name |
 | `DG_JWT_EXPIRE_MINUTES` | `1440` | Web session JWT lifetime (minutes) |
 | `DG_LAN_SUBNET` | `192.168.1.0/24` | LAN subnet allowed through kill switch |
-| `DG_CORS_ORIGINS` | `[]` | Optional explicit CORS origins (e.g. `["chrome-extension://<id>"]`) |
+| `DG_CORS_ORIGINS` | `[]` | Optional explicit CORS origins (e.g. `["chrome-extension://jcannfkjncbbcaobogieccppnahpjlcf"]`) |
 | `DG_LOG_LEVEL` | `INFO` | Application log level |
 
 ### Adding Extra Download Directories

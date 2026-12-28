@@ -9,6 +9,7 @@ import {
   Clock,
   Copy,
   Check,
+  ExternalLink,
   Puzzle,
   RefreshCw,
   Palette,
@@ -1004,7 +1005,17 @@ export default function SettingsPage() {
               Browser Extension & API Tokens
             </div>
             <p className="text-xs text-muted-foreground">
-              Generate a revocable API token for the Download Gateway Chrome Extension or external scripts. Paste it into the extension&apos;s options page; manage or revoke issued tokens below.
+              Generate a revocable API token for the{' '}
+              <a
+                href="https://chromewebstore.google.com/detail/download-gateway/jcannfkjncbbcaobogieccppnahpjlcf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-primary hover:underline"
+              >
+                Download Gateway Chrome Extension
+                <ExternalLink className="w-3 h-3" />
+              </a>{' '}
+              or external scripts. Paste it into the extension&apos;s options page; manage or revoke issued tokens below.
             </p>
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
