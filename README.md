@@ -13,6 +13,12 @@ A self-hosted download manager built on aria2, with a real-time web dashboard, W
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/priyaranjankumar/DownloadGateway)](https://github.com/priyaranjankumar/DownloadGateway/issues)
 
+<p>
+<a href="https://buymeacoffee.com/priyaranjankumar">
+<img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" />
+</a>
+</p>
+
 [Quick start](#quick-start) · [Chrome extension](#chrome-extension) · [Features](#features) · [Architecture](#architecture) · [Configuration](#configuration) · [Contribute](#contributing)
 
 </div>
@@ -231,9 +237,10 @@ When opening a bug report, include your deployment type, Gateway/extension versi
 
 If Download Gateway is useful to you, a star on GitHub helps others discover it. Feedback and contributions are always welcome.
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/priyaranjankumar)
+<a href="https://buymeacoffee.com/priyaranjankumar">
+  <img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=priyaranjankumar&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy Me a Coffee" />
+</a>
 
 ## License
 
 Download Gateway is open source under the [MIT License](LICENSE).
-
