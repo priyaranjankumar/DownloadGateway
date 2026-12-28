@@ -1,141 +1,45 @@
 <div align="center">
 
+<img src="extension/icons/icon128.png" alt="Download Gateway logo" width="88" />
+
 # Download Gateway
 
-**A self-hosted download appliance powered by `aria2`, WireGuard VPN, and a matching Chrome extension.**
+**Your browser finds the file. Your server handles the download.**
 
-*One clean dashboard. Zero babysitting. An appliance that "just works."*
+A self-hosted download manager built on aria2, with a real-time web dashboard, WireGuard integration, and a Chrome extension that connects your browser to your own server.
 
-<p>
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" />
-  <img alt="React 19" src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
-  <img alt="WireGuard" src="https://img.shields.io/badge/WireGuard-88171A?style=for-the-badge&logo=wireguard&logoColor=white" />
-  <a href="https://chromewebstore.google.com/detail/download-gateway/jcannfkjncbbcaobogieccppnahpjlcf">
-    <img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome_Web_Store-v2.2.0-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" />
-  </a>
-  <a href="https://buymeacoffee.com/priyaranjankumar">
-    <img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" />
-  </a>
-</p>
+[![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Install_extension-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/download-gateway/jcannfkjncbbcaobogieccppnahpjlcf)
+[![CI](https://github.com/priyaranjankumar/DownloadGateway/actions/workflows/ci.yml/badge.svg)](https://github.com/priyaranjankumar/DownloadGateway/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
+[![Issues](https://img.shields.io/github/issues/priyaranjankumar/DownloadGateway)](https://github.com/priyaranjankumar/DownloadGateway/issues)
 
-<p>
-  <a href="#architecture">Architecture</a> •
-  <a href="#features">Features</a> •
-  <a href="#quick-start">Quick Start</a> •
-  <a href="#chrome-extension">Chrome Extension</a> •
-  <a href="#configuration">Configuration</a> •
-  <a href="#api-highlights">API</a> •
-  <a href="#security">Security</a> •
-  <a href="#support-the-project">Support</a>
-</p>
+[Quick start](#quick-start) · [Chrome extension](#chrome-extension) · [Features](#features) · [Architecture](#architecture) · [Configuration](#configuration) · [Contribute](#contributing)
 
 </div>
 
----
+## What is Download Gateway?
 
-Welcome to **Download Gateway**! It bundles `aria2`, WireGuard VPN routing (supporting single-peer `.conf` profiles including Surfshark), an `iptables` kill switch, a React 19 dashboard/PWA, and a companion Chrome extension into one tidy self-hosted box — whether you deploy it in a Proxmox LXC container or on a Linux server.
+Download Gateway brings download management into your homelab. Queue a URL, magnet link or torrent, then let your Linux server download it to the directory you choose. Monitor activity, manage the queue, and configure optional VPN routing from one dashboard.
 
-## Architecture
+The companion Chrome extension is now available on the Chrome Web Store. It can send links and selected page media directly to your Gateway, or optionally intercept browser downloads that match your rules.
 
-```text
-+------------------------------------------------------------------------+
-|                        Clients (Browser / MV3)                         |
-|  React 19 Web UI / PWA  •  WebSocket (/ws)  •  Chrome Ext v2.2.0       |
-|  (JWT sessions)            (live telemetry)    (API token, Shadow DOM) |
-+-----------------------------------+------------------------------------+
-                                    | HTTP(S) / WS
-+-----------------------------------v------------------------------------+
-|                      Download Gateway Host (Linux)                     |
-|                                                                        |
-|  +-------------------------------+   +------------------------------+  |
-|  |       FastAPI (uvicorn)       |   |       SQLite (aiosqlite)     |  |
-|  |  • Auth, API tokens & limits  |-->|  • History & schedules       |  |
-|  |  • Downloads / batch / bulk   |   |  • Tokens, rules & RSS       |  |
-|  |  • Scheduler & bw limits      |   |  • App settings & metrics    |  |
-|  |  • Watch folder & auto-route  |   +------------------------------+  |
-|  |  • Extract, Plex/JF, webhooks |                                     |
-|  |  • Disk guard & log streamer  |   +------------------------------+  |
-|  +---------------+---------------+   |  Sandboxed Multi-Root Disk   |  |
-|                  | JSON-RPC / WS     |  DG_DOWNLOAD_DIR + EXTRA     |  |
-|                  v                   +--------------^---------------+  |
-|  +-------------------------------+                  |                  |
-|  |     aria2 Download Daemon     |------------------+                  |
-|  +---------------+---------------+                                     |
-|                  | Tunnel traffic                                      |
-|                  v                                                     |
-|  +------------------------------------------------------------------+  |
-|  |  WireGuard (wg0)  •  iptables kill switch  •  DNS & IP checker   |  |
-|  +------------------------------------------------------------------+  |
-+------------------------------------------------------------------------+
-```
+> **Self-hosted by design:** the extension is a client for your own Download Gateway instance. Install the server first; the extension is not a standalone downloader or a hosted download service.
 
-## Features
+## Quick start
 
-### Downloads & Queue Management
-- **Multi-Protocol Engine** — HTTP, HTTPS, FTP, SFTP, BitTorrent, and Magnet links powered by `aria2`.
-- **Advanced Per-Task Add Options** — Set custom filenames (`out`), custom HTTP headers (`Referer`, `Cookie`, `Authorization`, `User-Agent` with key-value + raw paste editors and sensitive masking), checksum verification (`adler32`, `md5`, `sha-1`, `sha-224`, `sha-256`, `sha-384`, `sha-512`), `split` (`1–64`), `max-connection-per-server` (`1–16`), and per-task download/upload speed limits.
-- **Batch & `.torrent` Uploads** — Queue up to 100 URLs at once via `POST /api/downloads/batch` (with optional duplicate skipping and per-item results), or drag-and-drop `.torrent` files (`5 MiB` soft warning, `10 MiB` hard cap).
-- **Bulk Queue Operations** — Multi-select downloads (with header select-all/indeterminate and `Shift+Click` range selection) to pause, resume, remove (optionally deleting files and `.aria2` sidecars), move completed files to another folder, or clear stopped items (`Completed`, `Failed`, or `All Stopped`).
-- **One-Time Scheduling** — Schedule URL, magnet, or `.torrent` downloads for a future local date/time (normalized to UTC on the server), complete with forwarded headers and dispatch-time disk-space checks.
-- **Live Detail Drawer** — Inspect progress, choose torrent files, adjust download/upload limits live, and view read-only creation options (with sensitive headers redacted).
+### Proxmox VE (recommended)
 
-### VPN & Safety
-- **WireGuard VPN Integration** — Upload standard single-peer `.conf` profiles (including Surfshark) with one-click connect/disconnect, latency probing, and optional auto-connect.
-- **Kill Switch & Leak Protection** — Dedicated `iptables` kill-switch chains block non-VPN traffic if the tunnel drops, alongside DNS leak checks, pause-on-VPN-drop, and optional idle auto-disconnect.
-- **Public IP Monitoring** — Tracks your active exit IP and geolocation over IPv4 HTTPS.
-
-### Automation & Integrations
-- **Multi-Directory File Browser** — Browse, rename, move, extract, and delete files safely across configured download roots (`/downloads`, `/Movies`, `/TVShows`, etc.).
-- **Routing Rules, Watch Folder & RSS** — Auto-route completed downloads, watch a folder for `.torrent`/`.magnet`/`.uri` files, poll RSS/Atom feeds, auto-extract archives, and trigger Plex/Jellyfin library refreshes.
-- **Bandwidth Scheduler & Disk Guard** — Apply day/night speed caps automatically and pause/reject new downloads when free disk space drops below your threshold (`HTTP 507`).
-- **Webhooks & Live Logs** — Send download and VPN alerts to Discord, Slack, ntfy, Telegram, or generic webhooks, and stream `aria2`, WireGuard, and system logs in real time.
-
-### Chrome Extension (`v2.2.0`)
-Matches the main app's **Ayu Mirage × OneDark** theme, light/dark modes, text scales, and 5 terminal accent presets:
-- **Automatic Download Interception** — Optionally intercepts browser downloads matching extensions (`.iso`, `.zip`, `.mkv`, etc.) or a minimum size threshold (`OR` logic, with unknown-size support). Only cancels Chrome's download **after** Gateway confirms receipt (or `409` already queued); offline/auth/disk errors keep the download safely in Chrome.
-- **All-Websites Toggle & Allowlist** — Intercept everywhere (minus **Excluded domains / paths**) or toggle off to restrict interception strictly to your **Allowed websites** list (matching URL, final URL, and referrer so CDN redirects still work; exclusions always win).
-- **Near-Extension Nudge & Desktop Notifications** — Shows a Shadow-DOM toast card right under the toolbar icon (filename, size, folder, host, `Open Downloads`, pause-on-hover timer), a **Latest** banner inside the popup, a transient badge flash + tooltip, and desktop OS notifications.
-- **Page Media / Link Grabber (`Scan`)** — Scan links, video, audio, images, and magnets on the active tab; filter by category/extension/search; batch-queue via `/api/downloads/batch`; and optionally forward `Referer` + `Cookie` headers (with on-demand `cookies` permission for `HttpOnly` cookies).
-- **`.torrent` & Schedule Parity** — Drag-and-drop `.torrent` files (plus an **Open in tab** fallback so the file picker never closes the popup) and schedule one-time tasks right from the popup.
-- **Live Extension Badge** — Optional `chrome.alarms`-backed badge showing active download count, VPN country/status, or `Auto` mode (`Off` by default for zero background requests).
-
-### Monitoring & Polish
-- **Real-Time Telemetry & PWA** — Installable PWA with share-target support and live WebSocket updates for speeds, progress, VPN state, CPU, RAM, disk, temperature, and network I/O.
-- **Full-Screen Settings & Keyboard Shortcuts** — Command palette (`Ctrl/⌘+K`), quick navigation, settings export/import (secrets stripped), and customizable themes.
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS v4, Base UI / shadcn/ui, TanStack Query v5, Recharts, Sonner |
-| **Backend** | FastAPI, Python 3.11+, uvicorn, Pydantic v2, SQLite (`aiosqlite`), `structlog` |
-| **Extension** | Chrome Extension Manifest V3 (vanilla JS, zero build step, Shadow DOM nudges) |
-| **Downloads** | `aria2` (JSON-RPC + WebSocket events) |
-| **VPN** | WireGuard (generic single-peer `.conf` / Surfshark-compatible) + `iptables` kill switch |
-
----
-
-## Quick Start
-
-### 1. One-Command Proxmox LXC (Recommended)
-
-Run directly on your Proxmox VE host shell:
+Run this installer from the **Proxmox host shell**. Review the [installer source](proxmox/ct/downloadgateway.sh) before running it.
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/priyaranjankumar/DownloadGateway/master/proxmox/ct/downloadgateway.sh)"
 ```
 
-- **Defaults:** Unprivileged LXC (`Ubuntu 24.04`, configurable via `var_os` / `var_version`), **2 vCPU, 2048 MB RAM, 8 GB storage**, nesting + `/dev/net/tun` passthrough enabled for WireGuard.
-- **Updates:** Run `update` inside the container (or `pct exec <CTID> -- update` from the host) to back up SQLite, rebuild cleanly, migrate config, and restart services.
+The default installation creates an unprivileged Ubuntu 24.04 LXC with 2 vCPUs, 2 GB RAM, 8 GB storage and TUN passthrough for WireGuard. Adjust resources and attach storage for your downloads as needed.
 
-Check out the full [Proxmox LXC Deployment Guide](docs/proxmox-deployment.md) for resource overrides, `/downloads` bind mounts, VPN setup, and backup/restore tips.
+[Full Proxmox deployment guide](docs/proxmox-deployment.md) (bind mounts, overrides, VPN, backup and restore).
 
-### 2. Linux Server Install
-
-On a fresh Debian/Ubuntu-based (`apt`) Linux server:
+### Debian / Ubuntu server
 
 ```bash
 git clone https://github.com/priyaranjankumar/DownloadGateway.git /opt/download-gateway-src
@@ -143,77 +47,90 @@ cd /opt/download-gateway-src
 sudo bash deploy/scripts/install.sh
 ```
 
-This installs system dependencies, generates secrets into `/etc/download-gateway/config.env` (never overwritten on updates), builds the frontend and backend, configures hardened systemd units, and installs the `update` command.
+The installer configures the backend, frontend, aria2, systemd services and application configuration. Use a dedicated Linux host or container.
 
-### 3. Updating an Existing Install
+**Already installed?** Run `update` inside your Gateway container or server. The updater is designed to back up the database, preserve existing configuration, rebuild the application and restart services. Back up your data before updating.
 
-```bash
-update
-```
+## Chrome extension
 
-### 4. Local Development
+[![Install from Chrome Web Store](https://img.shields.io/badge/Install_from_Chrome_Web_Store-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/download-gateway/jcannfkjncbbcaobogieccppnahpjlcf)
 
-**Prerequisites:** Python 3.11+, Node.js 20+, `aria2` (optional for UI work), WireGuard (for VPN testing).
+**Connect in three steps:**
 
-```bash
-# Terminal 1 — aria2 RPC daemon
-aria2c --enable-rpc --rpc-listen-port=6800
+1. In the Gateway web UI, open **Settings → Browser Extension & API Tokens** and create a revocable API token.
+2. Install the extension and open its Settings. Enter your Gateway URL (e.g. `https://downloads.example.com`) and API token.
+3. Click **Test Connection**, then **Save Settings**. Queue your first download.
 
-# Terminal 2 — Backend API (http://localhost:8000)
-cd backend
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+| Browser feature | What it does |
+| :--- | :--- |
+| Send downloads | Queue links, magnets and torrent files from your browser. |
+| Scan Page | Find links, media and magnets on the active tab, filter results and queue selected items. |
+| Auto-interception | Choose file extensions, minimum size and website rules. The extension is designed to keep the original Chrome download if the Gateway rejects it or cannot be reached. |
+| Scheduling | Schedule a one-time download directly from the popup. |
+| Status & notifications | Optional live badge, VPN status, in-page nudges and desktop notifications. |
+| Optional forwarding | Forward HTTP headers and cookies when needed for authorized downloads. Grant cookie permissions deliberately. |
 
-# Terminal 3 — Frontend dev server (http://localhost:5173)
-cd frontend
-npm install
-npm run dev
-```
-
-**Running Tests & Checks:**
-
-```bash
-# Backend unit tests
-cd backend && python -m unittest discover -s tests
-
-# Frontend lint & production build
-cd frontend && npm run lint && npm run build
-
-# Extension syntax check
-for f in extension/*.js; do node --check "$f"; done
-```
-
----
-
-## Chrome Extension
-
-Install **Download Gateway** (`v2.2.0`) directly from the [Chrome Web Store](https://chromewebstore.google.com/detail/download-gateway/jcannfkjncbbcaobogieccppnahpjlcf).
-
-### Setup
-
-1. In the **Download Gateway web UI**, go to **Settings → Browser Extension & API Tokens** and create a revocable API token.
-2. Click the extension icon → **⚙ Settings**, enter your **Gateway URL** (e.g. `https://downloads.example.com` or `http://192.0.2.10:8000`) and paste your token, then click **Test Connection** and **Save Settings**.
-3. *(Optional)* Under **Notifications & Nudges**, click **Allow on all websites** so the floating toast card appears directly beneath the extension icon on any `http`/`https` tab (without granting cookie access). Grant **Cookie access** separately only if you want `HttpOnly` cookies forwarded to your server.
+The extension requires access to your Gateway URL; website access for nudges and cookie access are separate permissions. See the [Privacy Policy](PRIVACY.md) for details, including Chrome Sync storage of connection settings and the API token. Use HTTPS when connecting across untrusted networks.
 
 <details>
-<summary>Load unpacked (local development)</summary>
+<summary><strong>Load unpacked for local development</strong></summary>
 
-The extension lives in [`extension/`](extension/) with no build step required.
+1. Open `chrome://extensions` and enable Developer mode.
+2. Choose **Load unpacked** and select the [`extension/`](extension/) directory (no build step required).
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and select the `extension/` folder.
+Use **Open in tab** if your OS file picker closes the popup.
 
 </details>
 
-> **Tip:** Press `Ctrl/⌘+S` on the extension settings page to save quickly, and use **Open in tab** on the `.torrent` view if your OS file picker closes popups on focus loss.
+## Features
 
----
+| Area | Highlights |
+| :--- | :--- |
+| **Downloads** | HTTP(S), FTP, SFTP, BitTorrent and magnet links with aria2; batch URLs, torrent uploads, per-task controls and checksum verification. |
+| **Queue management** | Pause, resume, remove and move downloads individually or in bulk; file selection, history and one-time scheduling. |
+| **VPN & monitoring** | WireGuard profiles, connect/disconnect controls, IP and DNS checks, configurable kill switch and pause-on-drop behavior. |
+| **Storage & automation** | Multi-root file browser, routing rules, watch folders, RSS/Atom feeds, archive extraction and configurable disk-space guards. |
+| **Media & integrations** | Plex/Jellyfin library refreshes, webhooks and notifications for Discord, Slack, ntfy, Telegram or your own endpoint. |
+| **Dashboard** | Live WebSocket telemetry, system resource monitoring, logs, PWA support, themes, keyboard shortcuts and command palette. |
+
+<details>
+<summary><strong>Advanced download options and limits</strong></summary>
+
+- Per-task custom filenames, HTTP headers, checksums, connection limits and download/upload speed caps.
+- Batch up to 100 URLs with optional duplicate skipping and per-item results.
+- Torrent uploads: 5 MiB soft warning, 10 MiB hard cap.
+- Bulk pause/resume/remove/move and clear completed, failed or stopped downloads.
+- One-time scheduling (local input normalized to UTC), dispatch-time disk checks and configurable day/night bandwidth caps.
+
+</details>
+
+## Architecture
+
+```mermaid
+flowchart TD
+    WEB["Web dashboard / PWA"] -->|REST and WebSocket| API["FastAPI"]
+    EXT["Chrome extension"] -->|REST / API token| API
+    API <-->|Settings, schedules and history| DB[("SQLite")]
+    API <-->|JSON-RPC / events| ARIA["aria2"]
+    ARIA --> DISK[("Configured download roots")]
+    ARIA --> VPN["Network / optional WireGuard routing"]
+    API --> AUTO["Scheduler, routing, RSS, webhooks"]
+```
+
+| Layer | Built with |
+| :--- | :--- |
+| Web UI | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query |
+| API | Python 3.11+, FastAPI, Pydantic, SQLite |
+| Browser | Manifest V3, JavaScript |
+| Download engine | aria2 |
+| Network | WireGuard, iptables |
 
 ## Configuration
 
-Production configuration lives in `/etc/download-gateway/config.env` (all keys use the `DG_` prefix and are never overwritten during `update`). Local development uses `backend/.env` (see [`backend/.env.example`](backend/.env.example)).
+Production settings live in `/etc/download-gateway/config.env`. For local development, see [`backend/.env.example`](backend/.env.example). Configure access, storage and network settings to suit your environment.
+
+<details>
+<summary><strong>Environment variables and additional storage roots</strong></summary>
 
 | Variable | Default | Description |
 |----------|---------|-------------|
@@ -236,9 +153,10 @@ Production configuration lives in `/etc/download-gateway/config.env` (all keys u
 2. Set `DG_EXTRA_DIRS=["/Movies", "/TVShows"]` in `/etc/download-gateway/config.env`.
 3. Run `update` so systemd `ReadWritePaths` overrides are applied automatically.
 
----
+</details>
 
-## API Highlights
+<details>
+<summary><strong>API reference and common endpoints</strong></summary>
 
 When the backend is running, interactive docs are available at:
 - **Swagger UI:** `http://localhost:8000/docs`
@@ -254,31 +172,68 @@ When the backend is running, interactive docs are available at:
 | `GET/POST /api/schedules` | Manage one-time scheduled downloads (supports forwarded headers & `.torrent`) |
 | `GET /api/system/badge` | Lightweight authenticated endpoint for extension badge counts & VPN state |
 
----
+</details>
 
-## Security
+## Security & privacy
 
-- **Least-Privilege Execution** — Dedicated non-root users, strict sudo/command allowlists, and sandboxed file paths across configured roots (symlink-safe deletes and moves, root-directory protection).
-- **Strict Input & Header Validation** — Pydantic validation, `out` filename traversal/UTF-8 checks, CRLF/HTAB injection rejection, forbidden framing-header denylist, sensitive header redaction in API responses and logs, and `.torrent` base64/size caps (`10 MiB`).
-- **Authentication & Rate Limiting** — Bcrypt password hashing, JWT sessions, revocable API tokens (with throttled `last_used_at` updates), and sliding-window rate limiting.
-- **Extension Safety** — Zero `innerHTML`/`eval`/inline handlers (DOM built with `createElement`/`textContent`), Shadow-DOM isolated nudges, optional `cookies` permission kept strictly separate from display access, and clear warnings for plain non-local HTTP URLs.
-- **HTTPS Ready** — Works cleanly behind Nginx, Caddy, or Traefik.
+- Dedicated service users, authenticated API access, revocable tokens, rate limiting, input validation and restricted file paths.
+- Optional WireGuard routing and kill switch. Verify the configuration and routing for your environment before relying on it.
+- Place the Gateway behind an HTTPS reverse proxy when accessing it outside a trusted network. Do not expose an unauthenticated service to the internet.
+- Review the extension's [Privacy Policy](PRIVACY.md) and grant optional permissions only when needed.
 
----
+Never include API tokens, cookies, passwords or private URLs in reports or screenshots.
 
-## Support the Project
+## Development
 
-If **Download Gateway** saved you some time or earned a spot in your homelab, consider buying me a coffee — it genuinely keeps the late-night features and fixes coming! ☕
+**Prerequisites:** Python 3.11+, Node.js 20+ and aria2 (WireGuard for VPN testing).
 
-<a href="https://buymeacoffee.com/priyaranjankumar">
-  <img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=priyaranjankumar&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy Me a Coffee" />
-</a>
+<details>
+<summary><strong>Run locally and check changes</strong></summary>
 
-- **Found a bug or have an idea?** Feel free to open an [issue](https://github.com/priyaranjankumar/DownloadGateway/issues).
-- **Want to contribute?** Fork the repo, create a branch, run the backend tests and frontend lint/build checks, and send over a pull request!
+```bash
+# Terminal 1 — aria2 RPC daemon (local development)
+aria2c --enable-rpc --rpc-listen-port=6800
 
----
+# Terminal 2 — API
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+# Terminal 3 — web UI
+cd frontend
+npm install
+npm run dev
+```
+
+Run checks from the repository root:
+
+```bash
+(cd backend && python -m unittest discover -s tests)
+(cd frontend && npm run lint && npm run build)
+for f in extension/*.js; do node --check "$f"; done
+```
+
+</details>
+
+## Contributing
+
+Have an idea, found something broken, or run into an issue on a different setup? I'd love to hear about it.
+
+- [Report a bug or request a feature](https://github.com/priyaranjankumar/DownloadGateway/issues/new)
+- [Browse existing issues](https://github.com/priyaranjankumar/DownloadGateway/issues)
+- Submit a pull request if you'd like to help improve the project; run the relevant checks first.
+
+When opening a bug report, include your deployment type, Gateway/extension version, steps to reproduce, and redacted logs if available. For a feature request, describe the use case and what you would like the project to do.
+
+## Support
+
+If Download Gateway is useful to you, a star on GitHub helps others discover it. Feedback and contributions are always welcome.
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/priyaranjankumar)
 
 ## License
 
-[MIT License](LICENSE)
+Download Gateway is open source under the [MIT License](LICENSE).
+
