@@ -8,9 +8,10 @@
 
 **Your browser finds the file. Your server handles the download.**
 
-A self-hosted download manager built on aria2, with a real-time web dashboard, WireGuard integration, and a Chrome extension that connects your browser to your own server.
+A self-hosted download manager built on aria2, with a real-time web dashboard, WireGuard integration, and browser extensions for Chrome and Firefox that connect your browser to your own server.
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Install_extension-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/download-gateway/jcannfkjncbbcaobogieccppnahpjlcf)
+[![Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-View_extension-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/download-gateway/)
 [![CI](https://github.com/priyaranjankumar/DownloadGateway/actions/workflows/ci.yml/badge.svg)](https://github.com/priyaranjankumar/DownloadGateway/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/priyaranjankumar/DownloadGateway)](https://github.com/priyaranjankumar/DownloadGateway/issues)
@@ -21,7 +22,7 @@ A self-hosted download manager built on aria2, with a real-time web dashboard, W
 </a>
 </p>
 
-[Quick start](#quick-start) · [Chrome extension](#chrome-extension) · [Features](#features) · [Architecture](#architecture) · [Configuration](#configuration) · [Contribute](#contributing)
+[Quick start](#quick-start) · [Browser extensions](#browser-extensions) · [Features](#features) · [Architecture](#architecture) · [Configuration](#configuration) · [Contribute](#contributing)
 
 </div>
 
@@ -29,7 +30,7 @@ A self-hosted download manager built on aria2, with a real-time web dashboard, W
 
 Download Gateway brings download management into your homelab. Queue a URL, magnet link or torrent, then let your Linux server download it to the directory you choose. Monitor activity, manage the queue, and configure optional VPN routing from one dashboard.
 
-The companion Chrome extension is now available on the Chrome Web Store. It can send links and selected page media directly to your Gateway, or optionally intercept browser downloads that match your rules.
+The companion extensions for Chrome and Firefox can send links and selected page media directly to your Gateway, or optionally intercept browser downloads that match your rules.
 
 > **Self-hosted by design:** the extension is a client for your own Download Gateway instance. Install the server first; the extension is not a standalone downloader or a hosted download service.
 
@@ -59,9 +60,10 @@ The installer configures the backend, frontend, aria2, systemd services and appl
 
 **Already installed?** Run `update` inside your Gateway container or server. The updater is designed to back up the database, preserve existing configuration, rebuild the application and restart services. Back up your data before updating.
 
-## Chrome extension
+## Browser extensions
 
 [![Install from Chrome Web Store](https://img.shields.io/badge/Install_from_Chrome_Web_Store-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/download-gateway/jcannfkjncbbcaobogieccppnahpjlcf)
+[![Firefox Add-ons](https://img.shields.io/badge/Firefox_Add--ons-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/download-gateway/)
 
 **Connect in three steps:**
 
@@ -73,18 +75,24 @@ The installer configures the backend, frontend, aria2, systemd services and appl
 | :--- | :--- |
 | Send downloads | Queue links, magnets and torrent files from your browser. |
 | Scan Page | Find links, media and magnets on the active tab, filter results and queue selected items. |
-| Auto-interception | Choose file extensions, minimum size and website rules. The extension is designed to keep the original Chrome download if the Gateway rejects it or cannot be reached. |
+| Auto-interception | Choose file extensions, minimum size and website rules. The extension is designed to keep the original browser download if the Gateway rejects it or cannot be reached. |
 | Scheduling | Schedule a one-time download directly from the popup. |
 | Status & notifications | Optional live badge, VPN status, in-page nudges and desktop notifications. |
 | Optional forwarding | Forward HTTP headers and cookies when needed for authorized downloads. Grant cookie permissions deliberately. |
 
-The extension requires access to your Gateway URL; website access for nudges and cookie access are separate permissions. See the [Privacy Policy](PRIVACY.md) for details, including Chrome Sync storage of connection settings and the API token. Use HTTPS when connecting across untrusted networks.
+The extension requires access to your Gateway URL; website access for nudges and cookie access are separate permissions. See the [Privacy Policy](PRIVACY.md) for details, including how connection settings and the API token are stored by Chrome Sync or Firefox Sync when enabled. Use HTTPS when connecting across untrusted networks.
 
 <details>
-<summary><strong>Load unpacked for local development</strong></summary>
+<summary><strong>Load extensions for local development</strong></summary>
 
+**Chrome**
 1. Open `chrome://extensions` and enable Developer mode.
 2. Choose **Load unpacked** and select the [`extension/chrome/`](extension/chrome/) directory (no build step required).
+
+**Firefox (142 or newer)**
+1. Open `about:debugging` and choose **This Firefox**.
+2. Select **Load Temporary Add-on** and open [`extension/firefox/manifest.json`](extension/firefox/manifest.json).
+3. The temporary add-on remains installed until Firefox restarts or you remove it. See Mozilla's [temporary installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
 
 Use **Open in tab** if your OS file picker closes the popup.
 
@@ -117,7 +125,7 @@ Use **Open in tab** if your OS file picker closes the popup.
 ```mermaid
 flowchart TD
     WEB["Web dashboard / PWA"] -->|REST and WebSocket| API["FastAPI"]
-    EXT["Chrome extension"] -->|REST / API token| API
+    EXT["Chrome / Firefox extensions"] -->|REST / API token| API
     API <-->|Settings, schedules and history| DB[("SQLite")]
     API <-->|JSON-RPC / events| ARIA["aria2"]
     ARIA --> DISK[("Configured download roots")]
@@ -129,7 +137,7 @@ flowchart TD
 | :--- | :--- |
 | Web UI | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query |
 | API | Python 3.11+, FastAPI, Pydantic, SQLite |
-| Browser | Manifest V3, JavaScript |
+| Browser | Chrome & Firefox, Manifest V3, JavaScript |
 | Download engine | aria2 |
 | Network | WireGuard, iptables |
 
