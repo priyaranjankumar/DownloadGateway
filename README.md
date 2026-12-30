@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="extension/icons/icon128.png" alt="Download Gateway logo" width="88" />
+<img src="extension/chrome/icons/icon128.png" alt="Download Gateway logo" width="88" />
 
 # Download Gateway
 
@@ -82,7 +82,7 @@ The extension requires access to your Gateway URL; website access for nudges and
 <summary><strong>Load unpacked for local development</strong></summary>
 
 1. Open `chrome://extensions` and enable Developer mode.
-2. Choose **Load unpacked** and select the [`extension/`](extension/) directory (no build step required).
+2. Choose **Load unpacked** and select the [`extension/chrome/`](extension/chrome/) directory (no build step required).
 
 Use **Open in tab** if your OS file picker closes the popup.
 
@@ -218,7 +218,7 @@ Run checks from the repository root:
 ```bash
 (cd backend && python -m unittest discover -s tests)
 (cd frontend && npm run lint && npm run build)
-for f in extension/*.js; do node --check "$f"; done
+for f in extension/chrome/*.js extension/firefox/*.js; do node --check "$f"; done
 ```
 
 </details>

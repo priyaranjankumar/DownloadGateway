@@ -51,5 +51,15 @@ jobs:
           node-version: '22'
       - name: Check shell scripts
         run: bash -n deploy/scripts/*.sh deploy/proxmox/*.sh proxmox/ct/*.sh proxmox/install/*.sh
-      - name: Check extension syntax
-        run: node --check extension/shared.js extension/background.js extension/popup.js extension/options.js extension/prompt.js extension/theme.js
+      - name: Check extension and build script syntax
+        run: |
+          for f in extension/chrome/*.js extension/firefox/*.js scripts/build-extension.mjs; do
+            test -f "$f"
+            node --check "$f"
+          done
+      - name: Build and validate extension packages
+        run: |
+          node scripts/build-extension.mjs all
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+      - name: Lint Firefox extension
+        run: npx --yes web-ext@10 lint --source-dir extension/firefox
