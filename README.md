@@ -3,6 +3,7 @@
 <!-- <img src="extension/chrome/icons/icon128.png" alt="Download Gateway logo" width="88" /> -->
 
 <img src="assets/social-preview-1280x640.png" alt="Download Gateway preview" />
+
 # Download Gateway
 
 **Your browser finds the file. Your server handles the download.**
