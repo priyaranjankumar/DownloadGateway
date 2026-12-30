@@ -19,6 +19,7 @@
     fontScale: 'normal',
     accentColor: 'indigo',
     interceptEnabled: false,
+    interceptPromptMode: 'auto',
     interceptAllSites: true,
     allowedDomains: '',
     interceptMinSizeMb: 0,
@@ -378,6 +379,87 @@
     return base;
   }
 
+  const SPEED_LIMIT_RE = /^(?:0|[1-9][0-9]*[KMkm]?)$/;
+
+  function validateSpeedLimit(raw) {
+    const val = String(raw ?? '').trim();
+    if (!val) return { ok: true, normalized: '' };
+    if (!SPEED_LIMIT_RE.test(val)) {
+      return { ok: false, error: "Speed limit must be '0' or a positive integer with optional K/M suffix." };
+    }
+    return { ok: true, normalized: val.toUpperCase() };
+  }
+
+  function hasExpiringQueryParams(rawUrl) {
+    try {
+      const parsed = new URL(String(rawUrl || '').trim());
+      const keys = ['exp', 'expires', 'x-amz-expires', 'x-goog-expires', 'sig', 'signature', 'x-amz-signature', 'x-goog-signature', 'hdnts'];
+      for (const k of parsed.searchParams.keys()) {
+        if (keys.includes(k.toLowerCase())) return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  function validateIntOption(raw, label, lo, hi) {
+    const val = String(raw ?? '').trim();
+    if (!val) return { ok: true, normalized: '' };
+    if (!/^[0-9]+$/.test(val)) {
+      return { ok: false, error: `${label} must be an integer between ${lo} and ${hi}.` };
+    }
+    const n = Number(val);
+    if (!Number.isInteger(n) || n < lo || n > hi) {
+      return { ok: false, error: `${label} must be between ${lo} and ${hi}.` };
+    }
+    return { ok: true, normalized: String(n) };
+  }
+
+  function buildDownloadRequestOptions(input = {}) {
+    const options = {};
+    const warnings = [];
+
+    const dir = String(input.dir || '').trim();
+    if (dir) options.dir = dir;
+
+    const out = String(input.out || '').trim();
+    if (out) {
+      const outCheck = validateOutFilename(out);
+      if (!outCheck.ok) return { ok: false, error: outCheck.error };
+      options.out = out;
+    }
+
+    if (Array.isArray(input.rawHeaders) && input.rawHeaders.length > 0) {
+      const cleaned = buildSanitizedHeaders(input.rawHeaders);
+      if (cleaned.length > 0) options.header = cleaned;
+      if (cleaned.length < input.rawHeaders.filter((h) => String(h || '').trim()).length) {
+        warnings.push('One or more invalid, forbidden, or oversized headers were skipped.');
+      }
+    }
+
+    const splitCheck = validateIntOption(input.split, 'Split', SPLIT_MIN, SPLIT_MAX);
+    if (!splitCheck.ok) return { ok: false, error: splitCheck.error };
+    if (splitCheck.normalized) options.split = splitCheck.normalized;
+
+    const connCheck = validateIntOption(input.maxConn, 'Max connections', MAX_CONN_MIN, MAX_CONN_MAX);
+    if (!connCheck.ok) return { ok: false, error: connCheck.error };
+    if (connCheck.normalized) options['max-connection-per-server'] = connCheck.normalized;
+
+    const speedCheck = validateSpeedLimit(input.maxDownloadLimit);
+    if (!speedCheck.ok) return { ok: false, error: speedCheck.error };
+    if (speedCheck.normalized) options['max-download-limit'] = speedCheck.normalized;
+
+    const rawChecksum = String(input.checksum || '').trim();
+    if (rawChecksum) {
+      const csCheck = validateChecksum(rawChecksum);
+      if (!csCheck.ok) return { ok: false, error: csCheck.error };
+      if (csCheck.normalized) options.checksum = csCheck.normalized;
+    }
+
+    return { ok: true, options, warnings };
+  }
+
   function validateChecksum(raw) {
     const trimmed = String(raw || '').trim();
     if (!trimmed) return { ok: true, normalized: '' };
@@ -728,6 +810,9 @@
     validateOutFilename,
     sanitizeFilename,
     validateChecksum,
+    validateSpeedLimit,
+    hasExpiringQueryParams,
+    buildDownloadRequestOptions,
     extractFilenameFromDisposition,
     extractExtensionFromUrlOrMime,
     shouldInterceptDownload,

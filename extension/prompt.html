@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Download Captured — Download Gateway</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="prompt.css">
+</head>
+<body>
+  <div class="prompt-shell">
+    <header class="prompt-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Download Captured</span>
+          <span class="brand-sub">Download Gateway</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div id="queueBar" class="queue-bar" hidden>
+          <button type="button" id="queuePrevBtn" class="mini-nav-btn" aria-label="Previous captured download">‹</button>
+          <span id="queuePosLabel" class="queue-label">1 of 1</span>
+          <button type="button" id="queueNextBtn" class="mini-nav-btn" aria-label="Next captured download">›</button>
+        </div>
+        <div id="connBadge" class="status-badge unknown" title="Gateway Connection">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="connPill">Checking…</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="prompt-body">
+      <section class="meta-card" aria-label="Captured file summary">
+        <div class="meta-row">
+          <span id="metaHost" class="meta-host">—</span>
+          <span id="metaSize" class="meta-chip">Unknown size</span>
+          <span id="metaMime" class="meta-chip subtle" hidden></span>
+        </div>
+        <div class="meta-status">
+          <span id="browserStatePill" class="state-pill paused">Held by Gateway</span>
+          <span class="subtle-note">Keep in Browser restarts in Chrome (may fail for single-use links).</span>
+        </div>
+      </section>
+
+      <div id="duplicateBanner" class="banner warn" role="status" aria-live="polite" hidden>
+        <div id="duplicateText" class="banner-text"></div>
+        <div class="banner-actions">
+          <button type="button" id="queueAnywayBtn" class="secondary-btn compact">Queue anyway</button>
+          <button type="button" id="markDupBtn" class="chip-btn">Discard duplicate</button>
+        </div>
+      </div>
+
+      <div id="messageBanner" class="banner" role="alert" aria-live="polite" hidden></div>
+
+      <section class="card">
+        <div class="form-group">
+          <label for="urlInput">Download URL</label>
+          <textarea id="urlInput" class="mono" rows="2" spellcheck="false" autocorrect="off" autocapitalize="none"></textarea>
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label for="outInput">Filename</label>
+            <input type="text" id="outInput" placeholder="Leave blank for server name" spellcheck="false">
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="dirSelect">Destination</label>
+              <button type="button" id="refreshDirsBtn" class="link-btn">Refresh</button>
+            </div>
+            <select id="dirSelect">
+              <option value="">Default Download Folder</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="label-row">
+          <label class="switch-inline" for="scheduleToggle">
+            <input type="checkbox" id="scheduleToggle" class="dg-switch" role="switch">
+            <span>Schedule for later</span>
+          </label>
+          <span class="hint">UTC ISO8601</span>
+        </div>
+
+        <div id="schedulePanel" class="section-nested" hidden>
+          <input type="datetime-local" id="scheduleAt" aria-label="Schedule date and time">
+          <div class="chip-row">
+            <button type="button" class="chip-btn schedule-preset" data-preset="15m">+15m</button>
+            <button type="button" class="chip-btn schedule-preset" data-preset="1h">+1h</button>
+            <button type="button" class="chip-btn schedule-preset" data-preset="tonight">Tonight 02:00</button>
+          </div>
+          <p id="scheduleExpiryNote" class="subtle-note warn-text" hidden></p>
+        </div>
+      </section>
+
+      <details id="headersDetails" class="card collapsible">
+        <summary class="collapsible-summary">
+          <span>Headers &amp; Cookies</span>
+          <span id="headersSummaryBadge" class="summary-badge">Off</span>
+        </summary>
+        <div class="collapsible-body">
+          <div class="label-row">
+            <label class="switch-inline" for="forwardToggle">
+              <input type="checkbox" id="forwardToggle" class="dg-switch" role="switch">
+              <span>Forward Referer, User-Agent &amp; cookies</span>
+            </label>
+            <button type="button" id="toggleRevealBtn" class="link-btn" aria-pressed="false">Show values</button>
+          </div>
+
+          <div id="cookiePermRow" class="perm-row" hidden>
+            <span id="cookiePermNote" class="subtle-note"></span>
+            <button type="button" id="grantCookiesBtn" class="secondary-btn compact" hidden>Grant cookie access</button>
+          </div>
+
+          <div id="headersList" class="headers-list"></div>
+
+          <div class="chip-row">
+            <button type="button" id="addHeaderBtn" class="chip-btn">+ Add header</button>
+            <button type="button" id="toggleRawHeadersBtn" class="chip-btn">Paste raw headers</button>
+            <button type="button" id="reloadCookiesBtn" class="chip-btn subtle">Refresh from browser</button>
+          </div>
+
+          <div id="rawHeadersPanel" class="section-nested" hidden>
+            <textarea id="rawHeadersInput" rows="3" placeholder="Referer: https://example.com/page&#10;Cookie: session=..." spellcheck="false"></textarea>
+            <div class="chip-row">
+              <button type="button" id="applyRawHeadersBtn" class="secondary-btn compact">Apply raw headers</button>
+              <button type="button" id="cancelRawHeadersBtn" class="chip-btn subtle">Cancel</button>
+            </div>
+          </div>
+
+          <p class="subtle-note">Headers are kept in memory only and never saved to extension storage.</p>
+        </div>
+      </details>
+
+      <details id="advancedDetails" class="card collapsible">
+        <summary class="collapsible-summary">
+          <span>Advanced aria2 Options</span>
+          <span id="advancedSummaryBadge" class="summary-badge">Default</span>
+        </summary>
+        <div class="collapsible-body">
+          <div class="three-col">
+            <div class="form-group">
+              <label for="splitInput">Split (1–64)</label>
+              <input type="number" id="splitInput" min="1" max="64" placeholder="Default" class="mono">
+            </div>
+            <div class="form-group">
+              <label for="connInput">Max conn (1–16)</label>
+              <input type="number" id="connInput" min="1" max="16" placeholder="Default" class="mono">
+            </div>
+            <div class="form-group">
+              <label for="speedInput">Speed limit</label>
+              <input type="text" id="speedInput" placeholder="e.g. 5M, 500K" class="mono">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="checksumInput">Checksum (optional)</label>
+            <input type="text" id="checksumInput" placeholder="sha-256=<64 hex chars>" class="mono" spellcheck="false">
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <footer class="prompt-footer">
+      <div class="footer-primary">
+        <button type="button" id="submitBtn" class="primary-btn">
+          <span id="submitBtnLabel">Start Download</span>
+        </button>
+        <button type="button" id="keepBtn" class="secondary-btn">Keep in Browser</button>
+      </div>
+      <div class="footer-secondary">
+        <button type="button" id="cancelDlBtn" class="danger-ghost-btn">Cancel Download</button>
+        <button type="button" id="autoModeLinkBtn" class="link-btn subtle-link">Always auto-send</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="theme.js"></script>
+  <script src="shared.js"></script>
+  <script src="prompt.js"></script>
+</body>
+</html>

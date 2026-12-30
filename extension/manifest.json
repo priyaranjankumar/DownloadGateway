@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Download Gateway",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Send links, magnets, torrents, and page media to Download Gateway with auto-interception, scheduling, and a live status badge.",
   "permissions": [
     "activeTab",

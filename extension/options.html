@@ -22,7 +22,7 @@
         </div>
         <div class="brand-meta">
           <p class="brand-name">Download</p>
-          <p class="brand-sub">gateway · v2.2.0</p>
+          <p class="brand-sub">gateway · v2.3.0</p>
         </div>
       </div>
 
@@ -225,6 +225,15 @@
                     </label>
                     <input type="checkbox" id="interceptEnabled" class="dg-switch" role="switch">
                   </div>
+
+                  <fieldset class="fieldset-clean">
+                    <legend class="field-label">When a download is captured</legend>
+                    <div class="option-grid cols-2" role="group" aria-label="Download capture behavior">
+                      <button type="button" class="seg-btn" data-prompt-mode="auto">Don't ask (auto-send)</button>
+                      <button type="button" class="seg-btn" data-prompt-mode="ask">Ask every time</button>
+                    </div>
+                    <p class="help-text">Ask every time pauses Chrome's download and opens a popup to set schedule, headers, folder, filename, or aria2 options before sending.</p>
+                  </fieldset>
 
                   <div class="switch-row">
                     <label class="switch-copy" for="interceptAllSites">

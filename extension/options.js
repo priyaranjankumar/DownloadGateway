@@ -43,11 +43,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   const scaleBtns = document.querySelectorAll('[data-font-scale]');
   const swatchBtns = document.querySelectorAll('[data-accent]');
   const badgeModeBtns = document.querySelectorAll('[data-badge-mode]');
+  const promptModeBtns = document.querySelectorAll('[data-prompt-mode]');
 
   let themeMode = 'system';
   let fontScale = 'normal';
   let accentColor = 'indigo';
   let badgeMode = 'off';
+  let interceptPromptMode = 'auto';
 
   const savedRaw = await chrome.storage.sync.get(S.SYNC_STORAGE_KEYS);
   const saved = { ...S.STORAGE_DEFAULTS, ...savedRaw };
@@ -74,8 +76,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   fontScale = saved.fontScale || 'normal';
   accentColor = saved.accentColor || 'indigo';
   badgeMode = ['off', 'active', 'vpn', 'auto'].includes(saved.badgeMode) ? saved.badgeMode : 'off';
+  interceptPromptMode = saved.interceptPromptMode === 'ask' ? 'ask' : 'auto';
   syncAppearanceButtons();
   syncBadgeModeButtons();
+  syncPromptModeButtons();
   updateHttpWarning();
   updateSiteScopeUI();
   updateSidebarSummary();
@@ -89,6 +93,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function syncBadgeModeButtons() {
     badgeModeBtns.forEach((b) => b.classList.toggle('active', b.dataset.badgeMode === badgeMode));
+  }
+
+  function syncPromptModeButtons() {
+    promptModeBtns.forEach((b) => b.classList.toggle('active', b.dataset.promptMode === interceptPromptMode));
   }
 
   function previewAppearance() {
@@ -113,7 +121,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updateSidebarSummary() {
     if (summaryIntercept) {
       const on = Boolean(interceptEnabledInput.checked);
-      summaryIntercept.textContent = on ? 'On' : 'Off';
+      summaryIntercept.textContent = on
+        ? (interceptPromptMode === 'ask' ? 'On · Ask' : 'On · Auto')
+        : 'Off';
       summaryIntercept.className = on ? 'summary-value on' : 'summary-value';
     }
     if (summaryScope) {
@@ -247,6 +257,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.addEventListener('click', () => {
       badgeMode = btn.dataset.badgeMode || 'off';
       syncBadgeModeButtons();
+      updateSidebarSummary();
+      setDirty(true);
+    });
+  });
+
+  promptModeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      interceptPromptMode = btn.dataset.promptMode === 'ask' ? 'ask' : 'auto';
+      syncPromptModeButtons();
       updateSidebarSummary();
       setDirty(true);
     });
@@ -419,6 +438,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       autoSwitchActivity: Boolean(autoSwitchInput.checked),
       forwardHeaders: Boolean(forwardHeadersInput.checked),
       interceptEnabled: Boolean(interceptEnabledInput.checked),
+      interceptPromptMode,
       interceptAllSites: Boolean(interceptAllSitesInput.checked),
       allowedDomains: allowedRaw,
       interceptMinSizeMb: minSizeMb,

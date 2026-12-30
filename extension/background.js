@@ -74,6 +74,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     })().catch(() => sendResponse({ ok: false }));
     return true;
   }
+  if (message?.type === 'PROMPT_RESOLVE') {
+    (async () => {
+      const result = await resolveCapturePrompt(message.promptId, message.action, message.info || {});
+      sendResponse(result);
+    })().catch((err) => sendResponse({ ok: false, error: err?.message || 'Resolve failed' }));
+    return true;
+  }
   return false;
 });
 
@@ -87,6 +94,13 @@ chrome.downloads.onChanged.addListener((delta) => {
   if (delta?.state?.current === 'interrupted') {
     retryPendingErase(delta.id).catch(() => {});
   }
+  if (delta?.state?.current === 'complete' || delta?.state?.current === 'interrupted') {
+    updatePromptBrowserState(delta.id, delta.state.current).catch(() => {});
+  }
+});
+
+chrome.windows.onRemoved.addListener((windowId) => {
+  handlePromptWindowRemoved(windowId).catch(() => {});
 });
 
 chrome.notifications.onClicked.addListener((notificationId) => {
@@ -453,6 +467,11 @@ async function processInterception(item) {
     return;
   }
 
+  if (config.interceptPromptMode === 'ask') {
+    await openCapturePrompt(item, config, targetUrl, targetHost);
+    return;
+  }
+
   const options = {};
   if (defaultDir) {
     options.dir = defaultDir;
@@ -636,6 +655,230 @@ async function retryPendingErase(downloadId) {
     // Ignore if already erased
   }
   await setPendingErase(downloadId, false);
+}
+
+// ---------------------------------------------------------------------------
+// Interactive capture prompt queue ("Ask every time")
+// ---------------------------------------------------------------------------
+
+let promptQueueChain = Promise.resolve();
+
+function withPromptLock(fn) {
+  const next = promptQueueChain.then(fn, fn);
+  promptQueueChain = next.catch(() => {});
+  return next;
+}
+
+async function getPromptState() {
+  const data = await chrome.storage.session.get(['pendingPrompts', 'promptOrder', 'promptWindowId']);
+  return {
+    pendingPrompts: data.pendingPrompts && typeof data.pendingPrompts === 'object' ? data.pendingPrompts : {},
+    promptOrder: Array.isArray(data.promptOrder) ? data.promptOrder : [],
+    promptWindowId: typeof data.promptWindowId === 'number' ? data.promptWindowId : null,
+  };
+}
+
+async function savePromptState(state) {
+  await chrome.storage.session.set({
+    pendingPrompts: state.pendingPrompts,
+    promptOrder: state.promptOrder,
+    promptWindowId: state.promptWindowId,
+  });
+}
+
+async function restartInBrowser(entry, info = {}) {
+  const targetUrl = String(info.url || entry?.finalUrl || entry?.url || '').trim();
+  if (!targetUrl || !S.isInterceptableScheme(targetUrl)) return;
+  try {
+    const opts = {
+      url: targetUrl,
+      conflictAction: 'uniquify',
+      saveAs: false,
+    };
+    const safeName = S.sanitizeFilename(info.filename || entry.filename || '');
+    if (safeName) opts.filename = safeName;
+    await chrome.downloads.download(opts);
+  } catch (err) {
+    console.warn('Download Gateway failed to restart download in Chrome:', err);
+  }
+}
+
+async function openCapturePrompt(item, config, targetUrl, targetHost) {
+  // Cancel & erase Chrome's download BEFORE safeSuggest() runs so Chrome does not
+  // pop its own "Save As" file picker over the Download Gateway capture prompt.
+  await cancelAndEraseDownload(item.id);
+
+  const promptId = (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  const safeOut = S.sanitizeFilename(item.filename || '');
+  const sizeBytes = Number.isFinite(Number(item.totalBytes)) && Number(item.totalBytes) > 0
+    ? Number(item.totalBytes)
+    : 0;
+  const entry = {
+    id: promptId,
+    downloadId: item.id,
+    url: item.url || targetUrl,
+    finalUrl: targetUrl,
+    referrer: item.referrer || '',
+    filename: safeOut || extractDisplayName(targetUrl),
+    totalBytes: sizeBytes,
+    mime: item.mime || '',
+    host: targetHost,
+    createdAt: Date.now(),
+    browserState: 'held',
+  };
+
+  let createdOrFocused = false;
+  await withPromptLock(async () => {
+    const state = await getPromptState();
+    state.pendingPrompts[promptId] = entry;
+    state.promptOrder = [...state.promptOrder.filter((id) => id !== promptId), promptId];
+
+    let winExists = false;
+    if (state.promptWindowId !== null) {
+      try {
+        await chrome.windows.get(state.promptWindowId);
+        winExists = true;
+      } catch {
+        state.promptWindowId = null;
+      }
+    }
+
+    await savePromptState(state);
+
+    if (winExists) {
+      try {
+        await chrome.windows.update(state.promptWindowId, { focused: true });
+        createdOrFocused = true;
+        return;
+      } catch {
+        state.promptWindowId = null;
+      }
+    }
+
+    try {
+      const win = await chrome.windows.create({
+        url: chrome.runtime.getURL('prompt.html'),
+        type: 'popup',
+        width: 560,
+        height: 760,
+        focused: true,
+      });
+      if (win?.id !== undefined) {
+        state.promptWindowId = win.id;
+        await savePromptState(state);
+      }
+      createdOrFocused = true;
+    } catch (err) {
+      console.warn('Download Gateway failed to open capture prompt:', err);
+      delete state.pendingPrompts[promptId];
+      state.promptOrder = state.promptOrder.filter((id) => id !== promptId);
+      await savePromptState(state);
+    }
+  });
+
+  if (!createdOrFocused) {
+    // Safe fallback: never drop the download if popup creation fails.
+    await restartInBrowser(entry);
+    await emitOutcome(config, {
+      badgeText: '!',
+      badgeColor: '#ffb454',
+      status: 'warn',
+      title: 'Kept in browser — could not open prompt window',
+      filename: entry.filename,
+      sizeBytes: entry.totalBytes,
+      host: entry.host,
+      canOpen: Boolean(S.normalizeGatewayUrl(config.gatewayUrl)),
+      notify: true,
+    });
+  }
+}
+
+async function resolveCapturePrompt(promptId, action, info = {}) {
+  let entry = null;
+  let remaining = 0;
+
+  await withPromptLock(async () => {
+    const state = await getPromptState();
+    entry = state.pendingPrompts[promptId] || null;
+    if (entry) {
+      delete state.pendingPrompts[promptId];
+    }
+    state.promptOrder = state.promptOrder.filter((id) => id !== promptId && state.pendingPrompts[id]);
+    remaining = state.promptOrder.length;
+    await savePromptState(state);
+  });
+
+  if (!entry) {
+    return { ok: true, remaining, missing: true };
+  }
+
+  const config = await getConfig();
+  const cleanBase = S.normalizeGatewayUrl(config.gatewayUrl);
+  const hasGatewayUrl = Boolean(cleanBase && S.isHttpUrl(cleanBase));
+  const filename = String(info.filename || entry.filename || 'download');
+  const dir = String(info.dir || '');
+  const host = String(info.host || entry.host || '');
+
+  if (action === 'sent' || action === 'scheduled' || action === 'dup') {
+    await emitOutcome(config, {
+      badgeText: action === 'dup' ? 'DUP' : (action === 'scheduled' ? 'CLK' : '✓'),
+      badgeColor: action === 'dup' ? '#ffb454' : '#7fd962',
+      status: action === 'dup' ? 'dup' : 'ok',
+      title: action === 'dup'
+        ? 'Already queued in Download Gateway'
+        : (action === 'scheduled' ? 'Scheduled in Download Gateway' : 'Sent to Download Gateway'),
+      filename,
+      sizeBytes: entry.totalBytes,
+      dir,
+      host,
+      canOpen: hasGatewayUrl,
+      notify: false,
+    });
+    refreshBadge(false).catch(() => {});
+  } else if (action === 'cancel') {
+    // Chrome copy was already cancelled on capture.
+  } else {
+    // 'keep' (default safe action): restart in Chrome using its native session (skipped by interceptor via byExtensionId).
+    await restartInBrowser(entry, info);
+  }
+
+  return { ok: true, remaining };
+}
+
+async function handlePromptWindowRemoved(windowId) {
+  let toRestart = [];
+  await withPromptLock(async () => {
+    const state = await getPromptState();
+    if (state.promptWindowId !== windowId) return;
+    state.promptWindowId = null;
+    toRestart = Object.values(state.pendingPrompts).filter(Boolean);
+    state.pendingPrompts = {};
+    state.promptOrder = [];
+    await savePromptState(state);
+  });
+
+  for (const entry of toRestart) {
+    await restartInBrowser(entry);
+  }
+}
+
+async function updatePromptBrowserState(downloadId, newState) {
+  const { pendingErase = {} } = await chrome.storage.session.get('pendingErase');
+  if (pendingErase[String(downloadId)]) return;
+
+  await withPromptLock(async () => {
+    const state = await getPromptState();
+    let changed = false;
+    for (const entry of Object.values(state.pendingPrompts)) {
+      if (entry && entry.browserState !== 'held' && entry.downloadId === downloadId && entry.browserState !== newState) {
+        entry.browserState = newState;
+        changed = true;
+      }
+    }
+    if (changed) {
+      await savePromptState(state);
+    }
+  });
 }
 
 function pruneTimestampMap(mapObj, now) {
